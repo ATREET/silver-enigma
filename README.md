@@ -50,5 +50,14 @@
 
 MPC 鼓聲是這個專案自己用 Web Audio 合成的，沒有取用第三方取樣，因此沒有額外授權。鋼琴音量旋鈕只影響鋼琴；鼓有各自音軌音量。
 
+## 日常表現計分板
+同一倉庫裡的另一個網頁，網址在 `/scoreboard/`。給家長記孩子一週的加減分，孩子看得到目前區間。畫面是繁體中文，可加入主畫面離線使用。iPhone 維持直式單欄；iPad 直式用較寬的卡片、兩欄項目和較大的圖表，橫式改成左側分數與區間、右側快速加減分，分頁在側邊。
+
+分數存在這台裝置的事件紀錄裡，每週一 00:00（台北時間）從起始分數重算。區間、星星、每日扣分上限都由這份紀錄算出。要兩支手機一致，照 `scoreboard/SETUP.md` 把 Google 試算表的 Apps Script 網址和密語貼進設定。鋼琴頁面沒有連到計分板。
+
+- 檔案：`scoreboard/`（`index.html`、`app.js`、`logic.js`、`style.css`、`sw.js`、`manifest.webmanifest`、`icons/`、`apps-script/Code.gs`、`SETUP.md`）
+- 測試：`node --test tests/scoreboard.test.js`
+- 計分板 Service Worker 快取名稱是 `scoreboard-v1`，只負責 `/scoreboard/`。鋼琴的 `sw.js` 不會攔截這個路徑，也不會清掉計分板的快取。
+
 ## 更新程式後
-修改檔案後請把 `sw.js` 裡的 `CACHE` 版本號加一（目前是 `piano-v7`），手機上重新開啟 App 兩次即可拿到新版。GitHub Pages 由 `main` 分支的根目錄提供，不使用 Actions。
+修改檔案後請把 `sw.js` 裡的 `CACHE` 版本號加一（目前是 `piano-v7`），手機上重新開啟 App 兩次即可拿到新版。計分板改版時改的是 `scoreboard/sw.js` 的 `scoreboard-v1`，不要動鋼琴的版本號。GitHub Pages 由 `main` 分支的根目錄提供，不使用 Actions。
