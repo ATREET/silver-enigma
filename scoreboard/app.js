@@ -18,6 +18,8 @@
   var syncAt = '';
   var calOpen = false;
   var showOldVersions = false;
+  var logPicking = false;
+  var logSelected = {};
   var calMonth = '';
   var modal = null;
   var lastBandId = null;
@@ -174,7 +176,10 @@
     var next = L.nextBand(score, settings);
     var stars = L.starBalance(state.events, settings.starCost);
     var today = todayStats(now);
-    var recent = L.scoreEventsInRange(state.events, L.weekStartMs(now), L.weekEndMs(now)).slice(-3).reverse();
+    var todayY = L.dayKey(now);
+    var recent = state.events.filter(function (e) {
+      return !e.deleted && (!e.type || e.type === 'score') && L.dayKey(Date.parse(e.ts)) === todayY;
+    }).sort(function (a, b) { return Date.parse(b.ts) - Date.parse(a.ts); });
     var prev = previousSettlement(now);
     var chip = privilegeChip(prev);
     var hint = '已在最高區間';
@@ -204,7 +209,7 @@
       '<div class="home-secondary"><div class="card today-card"><div><div class="tl">今天淨變化</div><div class="ts">已記錄 ' + today.count + ' 筆</div></div><div><div class="net ' + (today.net >= 0 ? 'up' : 'dn') + '">' + signed(today.net) + '</div><div class="cap-mini">已扣 ' + today.deducted + ' / −' + settings.dailyCap + '</div></div></div>' +
       '<div class="cta-row"><button class="cta plus" data-go-add="1">＋ 加分</button><button class="cta minus" data-go-add="-1">－ 扣分</button></div>' +
       '<div class="quick-grid">' + quick + '</div>' +
-      '<div class="recent-head">最近紀錄 <button data-nav="log">全部</button></div><div class="card">' + (recent.length ? recent.map(swipeRow).join('') : '<div class="entry"><div class="ename">尚無紀錄</div></div>') + '</div></div></div>';
+      '<div class="recent-head">今日紀錄 <button data-nav="log">全部</button></div><div class="card today-list">' + (recent.length ? recent.map(swipeRow).join('') : '<div class="entry"><div class="ename">今天還沒有紀錄</div></div>') + '</div></div></div>';
   }
 
   function jarHtml(shown, actual) {
@@ -440,7 +445,8 @@
   }
   function entryHtml(e) {
     var up = (+e.points || 0) >= 0;
-    return '<button class="entry" data-event="' + esc(e.id) + '"><div class="etime">' + fmtTime(e.ts) + '</div><div class="ename">' + esc(e.itemName || e.item || '') + (e.reason ? '<div class="run">' + esc(e.reason) + '</div>' : '') + '</div><div class="epts ' + (up ? 'up' : 'dn') + '">' + signed(e.points) + '</div><div class="who ' + whoClass(e.recorder) + '">' + whoShort(e.recorder) + '</div></button>';
+    var note = e.reason || e.note || '';
+    return '<button class="entry" data-event="' + esc(e.id) + '"><div class="etime">' + fmtTime(e.ts) + '</div><div class="ename">' + esc(e.itemName || e.item || '') + (note ? '<div class="run">' + esc(note) + '</div>' : '') + '</div><div class="epts ' + (up ? 'up' : 'dn') + '">' + signed(e.points) + '</div><div class="who ' + whoClass(e.recorder) + '">' + whoShort(e.recorder) + '</div></button>';
   }
   function swipeRow(e) {
     return '<div class="swipe-row" data-swipe="' + esc(e.id) + '"><div class="swipe-front">' + entryHtml(e) + '</div><button type="button" class="swipe-del" data-swipe-del="' + esc(e.id) + '">刪除</button></div>';
@@ -453,6 +459,48 @@
       var front = rows[i].querySelector('.swipe-front');
       if (front) front.style.transform = '';
     }
+  }
+  function dayScoreIds(ymd) {
+    return state.events.filter(function (e) {
+      return !e.deleted && (!e.type || e.type === 'score') && L.dayKey(Date.parse(e.ts)) === ymd;
+    }).map(function (e) { return e.id; });
+  }
+  function toggleDay(ymd) {
+    var ids = dayScoreIds(ymd);
+    var allOn = ids.length && ids.every(function (id) { return logSelected[id]; });
+    ids.forEach(function (id) { logSelected[id] = !allOn; });
+    render();
+  }
+  function selectedIds() {
+    return Object.keys(logSelected).filter(function (id) {
+      var e = eventById(id);
+      return logSelected[id] && e && !e.deleted;
+    });
+  }
+  function batchDelete() {
+    var ids = selectedIds();
+    if (!ids.length) { toast('請先勾選要刪除的紀錄'); return; }
+    askPin(function () {
+      modal = {
+        kind: 'delete',
+        html: '<div class="sheet"><h3>確定刪除？</h3><p>將刪除 ' + ids.length + ' 筆紀錄。分數、星星和日曆會跟著重算。</p><div class="cta-row"><button type="button" class="cta" data-close="1">取消</button><button type="button" class="danger-btn" data-confirm-del="1">刪除</button></div></div>',
+        run: function () {
+          var stamp = nowIso();
+          ids.forEach(function (id) {
+            var e = eventById(id);
+            if (!e || e.deleted) return;
+            e.deleted = true;
+            e.updatedAt = stamp;
+          });
+          logSelected = {};
+          logPicking = false;
+          saveLocal();
+          render();
+          syncNow();
+        }
+      };
+      render();
+    });
   }
   function startSwipeDelete(id) {
     closeSwipes();
@@ -483,13 +531,16 @@
       '<div class="recorders"><button data-rec="爸爸" class="' + (recorder() === '爸爸' ? 'on ba' : '') + '">爸爸</button><button data-rec="媽媽" class="' + (recorder() === '媽媽' ? 'on ma' : '') + '">媽媽</button></div>' +
       '<div class="cats">' + cats.map(function (c) { return '<button data-cat="' + esc(c) + '" class="' + (c === addCat ? 'on' : '') + '">' + esc(c) + '</button>'; }).join('') + '</div>' +
       '<div class="item-grid">' + items.map(function (it) {
-        return '<button class="item-card' + (pickedId === it.id ? ' on' : '') + '" data-pick="' + esc(it.id) + '"><b>' + esc(it.name) + '</b><span class="pts ' + (it.points > 0 ? 'up' : 'dn') + '">' + signed(it.points) + '</span></button>';
+        var n = todayItemCount(it.id);
+        return '<button class="item-card' + (pickedId === it.id ? ' on' : '') + '" data-pick="' + esc(it.id) + '">' +
+          (n ? '<span class="count-badge">' + n + '</span>' : '') +
+          '<b>' + esc(it.name) + '</b><span class="pts ' + (it.points > 0 ? 'up' : 'dn') + '">' + signed(it.points) + '</span></button>';
       }).join('') + '</div>' +
       '<div class="card custom"><h3 style="margin:0">自訂' + (addSign > 0 ? '加分' : '扣分') + '</h3>' +
       '<input id="cName" placeholder="項目" value="' + esc(custom.name) + '">' +
       '<input id="cPts" inputmode="numeric" placeholder="分數" value="' + esc(custom.points) + '">' +
-      '<input id="cReason" placeholder="原因（可空白）" value="' + esc(custom.reason) + '">' +
       '<label class="check"><input type="checkbox" id="cSave"' + (custom.save ? ' checked' : '') + '> 加入項目庫</label></div>' +
+      '<div class="field"><label>備註（可空白）</label><input id="noteField" placeholder="這筆紀錄的備註" value="' + esc(custom.reason) + '"></div>' +
       '<button class="confirm" data-confirm-add="1">確認' + (addSign > 0 ? '加分' : '扣分') + '</button>';
   }
 
@@ -500,13 +551,22 @@
       (groups[d] = groups[d] || []).push(e);
     });
     var days = Object.keys(groups).sort().reverse();
-    if (!days.length) return '<div class="nav"><h2>紀錄</h2></div><p class="muted">還沒有紀錄。</p>';
-    return '<div class="nav"><h2>紀錄</h2></div>' + days.map(function (d) {
+    var chosen = Object.keys(logSelected).filter(function (id) { return logSelected[id]; }).length;
+    var tools = '<button type="button" data-log-pick="1">' + (logPicking ? '完成' : '選取') + '</button>' +
+      (logPicking ? '<button type="button" class="danger-btn" data-log-delete="1"' + (chosen ? '' : ' disabled') + '>刪除 ' + chosen + ' 筆</button>' : '');
+    if (!days.length) return '<div class="nav"><h2>紀錄</h2>' + tools + '</div><p class="muted">還沒有紀錄。</p>';
+    return '<div class="nav"><h2>紀錄</h2><span class="log-tools">' + tools + '</span></div>' + days.map(function (d) {
       var rows = groups[d].slice().sort(function (a, b) { return Date.parse(a.ts) - Date.parse(b.ts); });
-      return '<div class="day-group"><h3>' + esc(fmtDay(d)) + '</h3><div class="card">' + rows.map(function (e) {
-        return entryHtml(e);
+      var allOn = rows.every(function (e) { return logSelected[e.id]; });
+      var head = '<div class="day-head"><h3>' + esc(fmtDay(d)) + '</h3>' +
+        (logPicking ? '<button type="button" class="day-all" data-day-all="' + d + '">' + (allOn ? '取消全選' : '全選本日') + '</button>' : '') + '</div>';
+      return '<div class="day-group">' + head + '<div class="card">' + rows.map(function (e) {
+        if (!logPicking) return entryHtml(e);
+        var on = !!logSelected[e.id];
+        return '<div class="entry pick-row"><button type="button" class="log-box' + (on ? ' on' : '') + '" data-log-check="' + esc(e.id) + '" aria-pressed="' + (on ? 'true' : 'false') + '">' + (on ? '✓' : '') + '</button>' +
+          '<div class="etime">' + fmtTime(e.ts) + '</div><div class="ename">' + esc(e.itemName || '') + (e.reason ? '<div class="run">' + esc(e.reason) + '</div>' : '') + '</div><div class="epts ' + ((+e.points || 0) >= 0 ? 'up' : 'dn') + '">' + signed(e.points) + '</div><div class="who ' + whoClass(e.recorder) + '">' + whoShort(e.recorder) + '</div></div>';
       }).join('') + '</div></div>';
-    }).join('') + '<p class="muted">點一筆可修改或刪除（需要家長 PIN）。</p>';
+    }).join('') + '<p class="muted">' + (logPicking ? '可勾選多筆，或按全選本日。' : '點一筆可修改或刪除（需要家長 PIN）。') + '</p>';
   }
 
   function viewOverview() {
@@ -762,14 +822,15 @@
   }
   function field(label, inner) { return '<div class="field"><label>' + label + '</label>' + inner + '</div>'; }
 
-  function commitScore(name, points, category, reason, itemId, alsoSave) {
+  function commitScore(name, points, category, reason, itemId, alsoSave, stay) {
     var ts = nowIso();
     var prepared = L.prepareScore(state.events, settings, points, ts);
     if (!prepared.points && points < 0) { toast(prepared.warning || '今天不能再扣了'); return; }
     if (prepared.warning) toast(prepared.warning);
+    else if (stay) toast('已記錄：' + name + ' ' + signed(prepared.points));
     state.events.push({
       id: uuid(), type: 'score', ts: ts, updatedAt: ts, deviceId: deviceId(), recorder: recorder(),
-      itemId: itemId || '', itemName: name, category: category || '其他', points: prepared.points, reason: reason || '', deleted: false
+      itemId: itemId || '', itemName: name, category: category || '其他', points: prepared.points, reason: reason || '', note: reason || '', deleted: false
     });
     if (alsoSave && name) {
       settings.items.push({ id: uuid(), category: category || addCat, name: name, points: addSign * Math.abs(+custom.points || points) });
@@ -778,15 +839,27 @@
     saveLocal();
     pickedId = '';
     custom = { name: '', points: 5, reason: '', save: false };
-    screen = 'home';
+    if (!stay) screen = 'home';
     render();
     syncNow();
+  }
+  function todayItemCount(itemId) {
+    if (!itemId) return 0;
+    var ymd = L.dayKey(Date.now());
+    var n = 0;
+    state.events.forEach(function (e) {
+      if (!e || e.deleted || (e.type && e.type !== 'score')) return;
+      if (e.itemId !== itemId) return;
+      if (L.dayKey(Date.parse(e.ts)) !== ymd) return;
+      n += 1;
+    });
+    return n;
   }
 
   document.body.addEventListener('click', function (ev) {
     if (Date.now() - swipeAt < 400 && ev.target.closest('.swipe-front')) return;
     if (!ev.target.closest('.swipe-row')) closeSwipes();
-    var t = ev.target.closest('[data-nav],[data-go-add],[data-sign],[data-cat],[data-pick],[data-confirm-add],[data-rec],[data-edit-title],[data-sync],[data-redeem],[data-event],[data-quick],[data-ov],[data-export],[data-add-priv],[data-add-item],[data-item-del],[data-item-move],[data-priv-del],[data-pin-ok],[data-close],[data-do-delete],[data-do-save-edit],[data-day],[data-cal-toggle],[data-cal-move],[data-edit-pts],[data-step],[data-save-pts],[data-confirm-del],[data-swipe-del],[data-ver-toggle],[data-pin-key],[data-open-pin]');
+    var t = ev.target.closest('[data-nav],[data-go-add],[data-sign],[data-cat],[data-pick],[data-confirm-add],[data-rec],[data-edit-title],[data-sync],[data-redeem],[data-event],[data-quick],[data-ov],[data-export],[data-add-priv],[data-add-item],[data-item-del],[data-item-move],[data-priv-del],[data-pin-ok],[data-close],[data-do-delete],[data-do-save-edit],[data-day],[data-cal-toggle],[data-cal-move],[data-edit-pts],[data-step],[data-save-pts],[data-confirm-del],[data-swipe-del],[data-ver-toggle],[data-pin-key],[data-open-pin],[data-log-pick],[data-log-check],[data-day-all],[data-log-delete]');
     if (!t) return;
     if (t.dataset.nav) { screen = t.dataset.nav; render(); return; }
     if (t.dataset.goAdd) { addSign = +t.dataset.goAdd; screen = 'add'; render(); return; }
@@ -809,6 +882,10 @@
       return;
     }
     if (t.dataset.swipeDel) { startSwipeDelete(t.dataset.swipeDel); return; }
+    if (t.dataset.logPick) { logPicking = !logPicking; if (!logPicking) logSelected = {}; render(); return; }
+    if (t.dataset.logCheck) { logSelected[t.dataset.logCheck] = !logSelected[t.dataset.logCheck]; render(); return; }
+    if (t.dataset.dayAll) { toggleDay(t.dataset.dayAll); return; }
+    if (t.dataset.logDelete) { batchDelete(); return; }
     if (t.dataset.ov) { overview = t.dataset.ov; render(); return; }
     if (t.dataset.export) { exportFile(t.dataset.export); return; }
     if (t.dataset.addPriv) { addPriv(); return; }
@@ -901,6 +978,7 @@
   });
   document.body.addEventListener('input', function (ev) {
     var t = ev.target;
+    if (t.id === 'noteField') { custom.reason = t.value; return; }
     if (t.id !== 'setUrl' && t.id !== 'setToken') return;
     settings[t.id === 'setUrl' ? 'syncUrl' : 'syncToken'] = t.value.trim();
     touchSettings();
@@ -954,18 +1032,19 @@
     if (pickedId) {
       var it = settings.items.filter(function (x) { return x.id === pickedId; })[0];
       if (!it) return;
-      commitScore(it.name, it.points, it.category, custom.reason, it.id, false);
+      commitScore(it.name, it.points, it.category, custom.reason, it.id, false, true);
       return;
     }
     if (!custom.name) { toast('請選一個項目，或填自訂名稱'); return; }
-    commitScore(custom.name, addSign * Math.abs(+custom.points || 0), addCat, custom.reason, '', custom.save);
+    commitScore(custom.name, addSign * Math.abs(+custom.points || 0), addCat, custom.reason, '', custom.save, true);
   }
   function readCustom() {
     var n = document.getElementById('cName');
+    var note = document.getElementById('noteField');
+    if (note) custom.reason = note.value;
     if (!n) return;
     custom.name = n.value;
     custom.points = Math.abs(+(document.getElementById('cPts').value) || 0);
-    custom.reason = document.getElementById('cReason').value;
     custom.save = document.getElementById('cSave').checked;
   }
   function quickAdd(id) {

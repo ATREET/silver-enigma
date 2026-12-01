@@ -194,6 +194,7 @@ button { background: none; border: 0; padding: 0; cursor: pointer; }
 .net.up { color: var(--sage-ink); }
 .net.dn { color: var(--coral-ink); }
 .cap-mini { font-size: 12px; color: var(--coral-ink); text-align: right; margin-top: 3px; font-weight: 600; }
+.today-list { max-height: 220px; overflow: auto; -webkit-overflow-scrolling: touch; }
 .recent-head { display: flex; justify-content: space-between; margin: 12px 2px 6px; font-weight: 700; }
 .recent-head button { color: var(--muted); font-size: 12px; font-weight: 500; }
 .entry { display: flex; align-items: center; gap: 8px; padding: 9px 10px; width: 100%; text-align: left; background: var(--card); }
@@ -220,7 +221,8 @@ button { background: none; border: 0; padding: 0; cursor: pointer; }
 .cats button { flex: none; background: white; border-radius: 99px; padding: 8px 12px; font-weight: 700; color: var(--muted); min-height: 36px; }
 .cats button.on { background: var(--ink); color: white; }
 .item-grid { display: flex; flex-direction: column; gap: 8px; }
-.item-card { background: var(--card); border-radius: 16px; padding: 14px; text-align: left; box-shadow: var(--shadow-sm); display: flex; justify-content: space-between; gap: 8px; align-items: center; min-height: 64px; }
+.item-card { position: relative; background: var(--card); border-radius: 16px; padding: 14px; text-align: left; box-shadow: var(--shadow-sm); display: flex; justify-content: space-between; gap: 8px; align-items: center; min-height: 64px; }
+.count-badge { position: absolute; top: -6px; right: -4px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 99px; background: var(--ink); color: white; font-size: 11px; font-weight: 800; display: flex; align-items: center; justify-content: center; }
 .item-card.on { outline: 2px solid var(--pink-deep, #C48B86); }
 .item-card b { font-size: 16px; }
 .item-card .pts { font-size: 20px; font-weight: 800; }
@@ -235,7 +237,13 @@ button { background: none; border: 0; padding: 0; cursor: pointer; }
 .recorders button.on.ba { background: #D9E3EC; color: var(--blue-ink); }
 .recorders button.on.ma { background: #F0D9D4; color: var(--pink-ink); }
 .day-group { margin-bottom: 14px; }
-.day-group h3 { margin: 0 0 6px; font-size: 14px; color: var(--muted); }
+.day-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0 0 6px; }
+.day-group h3 { margin: 0; font-size: 14px; color: var(--muted); }
+.day-all, .log-tools button { min-height: 36px; font-weight: 700; color: var(--ink); }
+.log-tools { display: flex; align-items: center; gap: 8px; }
+.log-box { width: 44px; height: 44px; flex: none; border-radius: 12px; border: 2px solid var(--line); background: white; font-weight: 800; }
+.log-box.on { background: var(--ink); color: white; border-color: var(--ink); }
+.pick-row { cursor: default; }
 .run { font-size: 11px; color: var(--faint); }
 .chart { width: 100%; height: 180px; background: white; border-radius: 16px; }
 .stats { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin: 10px 0; }
