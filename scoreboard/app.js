@@ -17,6 +17,7 @@
   var syncError = '';
   var syncAt = '';
   var calOpen = false;
+  var showOldVersions = false;
   var calMonth = '';
   var modal = null;
   var lastBandId = null;
@@ -142,8 +143,12 @@
     modalEl.hidden = !modal;
     modalEl.innerHTML = modal ? modal.html : '';
     requestAnimationFrame(function () {
-      var fills = document.querySelectorAll('.gauge-fill');
-      for (var i = 0; i < fills.length; i++) fills[i].style.height = fills[i].getAttribute('data-gauge') + '%';
+      var fills = document.querySelectorAll('.gauge-fill, .gauge-marker');
+      for (var i = 0; i < fills.length; i++) {
+        var target = fills[i].getAttribute('data-gauge') + '%';
+        if (fills[i].classList.contains('gauge-marker')) fills[i].style.bottom = target;
+        else fills[i].style.height = target;
+      }
       if (screen === 'home') beginHomeFx();
     });
   }
@@ -192,7 +197,7 @@
       '<div class="hero hero-' + band.id + celebrate + '"><div class="hero-main"><div class="score">' + score + '</div>' +
       '<div class="band-hero"><div class="band-emoji">' + band.emoji + '</div><div><div class="band-title">' + esc(band.name) + '</div><div class="band-sub">' + esc(band.label) + ' · ' + bandRange(band) + '</div></div></div>' +
       (chip ? '<div class="priv-chip">' + chip + '</div>' : '') +
-      '<div class="prog-hint">' + hint + '</div></div>' + gaugeHtml(band, fraction, fromGauge) + '</div>' +
+      '<div class="prog-hint">' + hint + '</div></div>' + gaugeHtml(band, fraction, fromGauge, score) + '</div>' +
       weekStripHtml(now) + monthCalHtml(now) +
       jarHtml(shownStars, stars) + '</div>' +
       '<div class="home-secondary"><div class="card today-card"><div><div class="tl">今天淨變化</div><div class="ts">已記錄 ' + today.count + ' 筆</div></div><div><div class="net ' + (today.net >= 0 ? 'up' : 'dn') + '">' + signed(today.net) + '</div><div class="cap-mini">已扣 ' + today.deducted + ' / −' + settings.dailyCap + '</div></div></div>' +
@@ -386,7 +391,7 @@
       startMeteor();
     }
   }
-  function gaugeHtml(current, fraction, from) {
+  function gaugeHtml(current, fraction, from, score) {
     var bands = L.sortedBands(settings).slice().reverse();
     var segs = bands.map(function (b) {
       var on = current && b.id === current.id ? ' on' : '';
@@ -400,7 +405,9 @@
     }).join('');
     var pct = Math.round(fraction * 1000) / 10;
     var fromPct = Math.round((from || 0) * 1000) / 10;
-    return '<div class="gauge" role="img" aria-label="分數階梯，由下往上是灰到金"><div class="gauge-tube"><div class="gauge-segs">' + segs + '</div><div class="gauge-fill" style="height:' + fromPct + '%" data-gauge="' + pct + '"></div></div><div class="gauge-labels">' + labels + '</div></div>';
+    var ink = current ? current.ink : '#3F3A36';
+    var bg = current ? current.color : '#3F3A36';
+    return '<div class="gauge" role="img" aria-label="分數階梯，由下往上是灰到金"><div class="gauge-scale"><div class="gauge-tube"><div class="gauge-segs">' + segs + '</div><div class="gauge-fill" style="height:' + fromPct + '%" data-gauge="' + pct + '"></div></div><div class="gauge-marker" style="bottom:' + fromPct + '%;color:' + ink + '" data-gauge="' + pct + '"><i class="gauge-arrow" style="border-right-color:' + bg + '"></i><b style="background:' + bg + '">' + score + '</b></div></div><div class="gauge-labels">' + labels + '</div></div>';
   }
   function bandRange(b) {
     var bands = L.sortedBands(settings);
@@ -714,7 +721,7 @@
       '<h3>特權清單</h3>' + privs + field('', '<input id="newPriv" placeholder="新的特權"><button class="confirm" data-add-priv="1" style="height:44px">加入特權</button>') +
       '<h3>加減分項目庫</h3>' + libs +
       '<div class="card custom"><input id="libName" placeholder="新項目"><input id="libPts" inputmode="numeric" placeholder="分數，扣分請加負號"><select id="libCat">' + ['學習', '作息', '衛生習慣', '品格'].map(function (c) { return '<option>' + c + '</option>'; }).join('') + '</select><button class="confirm" data-add-item="1" style="height:44px">加入項目</button></div>' +
-      field('家長 PIN（4 位）', '<input id="setPin" inputmode="numeric" maxlength="4" value="' + esc(settings.pin) + '" placeholder="修改或刪除紀錄時要用">') +
+      field('家長 PIN（4 位）', '<button type="button" class="pin-field" data-open-pin="1">' + (settings.pin ? esc(settings.pin.replace(/./g, '•')) + ' · 修改' : '尚未設定，點這裡設定') + '</button>') +
       '<h3>兩支手機同步</h3>' +
       syncStatusBlock() +
       field('Apps Script 網址', '<input id="setUrl" value="' + esc(settings.syncUrl) + '" placeholder="https://script.google.com/macros/s/.../exec" autocomplete="off">') +
@@ -724,14 +731,33 @@
       '<label class="confirm" style="display:flex;align-items:center;justify-content:center">匯入 JSON<input id="importFile" type="file" accept="application/json" hidden></label>' +
       versionHtml() + '</div>';
   }
+  function versionCard(row) {
+    return '<article class="ver"><div class="ver-h"><b>v' + esc(row.version) + '</b><span>' + esc(row.date) + '</span></div><ul>' +
+      (row.notes || []).map(function (note) { return '<li>' + esc(note) + '</li>'; }).join('') + '</ul></article>';
+  }
   function versionHtml() {
     var rel = window.ScoreVersion || { current: '', history: [] };
-    var list = (rel.history || []).map(function (row) {
-      return '<article class="ver"><div class="ver-h"><b>v' + esc(row.version) + '</b><span>' + esc(row.date) + '</span></div><ul>' +
-        (row.notes || []).map(function (note) { return '<li>' + esc(note) + '</li>'; }).join('') + '</ul></article>';
-    }).join('');
-    return '<section class="version-log"><h3>版本紀錄</h3><p class="version-now">目前版本 <b>v' + esc(rel.current) + '</b></p>' + list +
+    var history = rel.history || [];
+    var latest = history[0];
+    var older = history.slice(1).map(versionCard).join('');
+    return '<section class="version-log"><h3>版本紀錄</h3><p class="version-now">目前版本 <b>v' + esc(rel.current) + '</b></p>' +
+      (latest ? versionCard(latest) : '') +
+      (older ? '<button type="button" class="ver-toggle" data-ver-toggle="1">' + (showOldVersions ? '收合舊版本' : '顯示舊版本') + '</button><div class="ver-old"' + (showOldVersions ? '' : ' hidden') + '>' + older + '</div>' : '') +
       '<p class="version-foot">計分板 v' + esc(rel.current) + '</p></section>';
+  }
+  function pinKeysHtml() {
+    var keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'del', '0', 'ok'];
+    return '<div class="pin-pad">' + keys.map(function (k) {
+      var label = k === 'del' ? '刪除' : k === 'ok' ? '確定' : k;
+      return '<button type="button" class="pin-key' + (k === 'ok' ? ' ok' : '') + '" data-pin-key="' + k + '">' + label + '</button>';
+    }).join('') + '</div>';
+  }
+  function pinSheet(title, digits) {
+    return '<div class="sheet pin-sheet"><h3>' + esc(title) + '</h3><div class="pin-readout" id="pinReadout">' + esc(digits || ' ') + '</div>' + pinKeysHtml() + '<button type="button" data-close="1">取消</button></div>';
+  }
+  function paintPin() {
+    var el = document.getElementById('pinReadout');
+    if (el && modal) el.textContent = modal.pin || '';
   }
   function field(label, inner) { return '<div class="field"><label>' + label + '</label>' + inner + '</div>'; }
 
@@ -759,7 +785,7 @@
   document.body.addEventListener('click', function (ev) {
     if (Date.now() - swipeAt < 400 && ev.target.closest('.swipe-front')) return;
     if (!ev.target.closest('.swipe-row')) closeSwipes();
-    var t = ev.target.closest('[data-nav],[data-go-add],[data-sign],[data-cat],[data-pick],[data-confirm-add],[data-rec],[data-edit-title],[data-sync],[data-redeem],[data-event],[data-quick],[data-ov],[data-export],[data-add-priv],[data-add-item],[data-item-del],[data-item-move],[data-priv-del],[data-pin-ok],[data-close],[data-do-delete],[data-do-save-edit],[data-day],[data-cal-toggle],[data-cal-move],[data-edit-pts],[data-step],[data-save-pts],[data-confirm-del],[data-swipe-del]');
+    var t = ev.target.closest('[data-nav],[data-go-add],[data-sign],[data-cat],[data-pick],[data-confirm-add],[data-rec],[data-edit-title],[data-sync],[data-redeem],[data-event],[data-quick],[data-ov],[data-export],[data-add-priv],[data-add-item],[data-item-del],[data-item-move],[data-priv-del],[data-pin-ok],[data-close],[data-do-delete],[data-do-save-edit],[data-day],[data-cal-toggle],[data-cal-move],[data-edit-pts],[data-step],[data-save-pts],[data-confirm-del],[data-swipe-del],[data-ver-toggle],[data-pin-key],[data-open-pin]');
     if (!t) return;
     if (t.dataset.nav) { screen = t.dataset.nav; render(); return; }
     if (t.dataset.goAdd) { addSign = +t.dataset.goAdd; screen = 'add'; render(); return; }
@@ -793,6 +819,9 @@
     if (t.dataset.step) { if (stepRepeating) { stepRepeating = false; return; } nudgePoints(+t.dataset.step); return; }
     if (t.dataset.savePts) { savePoints(); return; }
     if (t.dataset.confirmDel) { runConfirmDelete(); return; }
+    if (t.dataset.verToggle) { showOldVersions = !showOldVersions; render(); return; }
+    if (t.dataset.openPin) { openSetPin(); return; }
+    if (t.dataset.pinKey != null) { pressPinKey(t.dataset.pinKey); return; }
     if (t.dataset.close) { modal = null; render(); return; }
     if (t.dataset.pinOk) { submitPin(); return; }
     if (t.dataset.doDelete) { doDelete(); return; }
@@ -883,7 +912,7 @@
     if (t.id === 'setCap') return setNumSetting('dailyCap', Math.abs(+t.value || 0));
     if (t.id === 'setStars') return setNumSetting('starCost', Math.max(1, +t.value || 8));
     if (t.id === 'setGift') return setTextSetting('giftLabel', t.value);
-    if (t.id === 'setPin') return setTextSetting('pin', t.value.replace(/\D/g, '').slice(0, 4));
+    if (t.id === 'setPin') return;
     if (t.id === 'setUrl' || t.id === 'setToken') return;
     if (t.dataset.bandMin != null) { settings.bands[+t.dataset.bandMin].min = t.value === '' ? null : +t.value; touchSettings(); saveLocal(); syncNow(); return; }
     if (t.dataset.bandStars != null) { settings.bands[+t.dataset.bandStars].stars = +t.value || 0; touchSettings(); saveLocal(); syncNow(); return; }
@@ -953,17 +982,39 @@
   }
   function askPin(next) {
     if (!settings.pin) { toast('請先到設定裡設定 4 位家長 PIN'); screen = 'settings'; render(); return; }
-    modal = { html: '<div class="sheet"><h3>家長 PIN</h3><input id="pinInput" inputmode="numeric" maxlength="4" placeholder="4 位數字"><div class="cta-row"><button class="cta minus" data-close="1">取消</button><button class="cta plus" data-pin-ok="1">確定</button></div></div>', next: next };
+    modal = { kind: 'pin', mode: 'check', pin: '', next: next, html: pinSheet('家長 PIN', '') };
     render();
-    setTimeout(function () { var el = document.getElementById('pinInput'); if (el) el.focus(); }, 30);
   }
-  function submitPin() {
-    var val = (document.getElementById('pinInput') || {}).value || '';
-    if (val !== settings.pin) { toast('PIN 不對'); return; }
+  function openSetPin() {
+    modal = { kind: 'pin', mode: 'set', pin: '', html: pinSheet('設定 4 位 PIN', '') };
+    render();
+  }
+  function pressPinKey(key) {
+    if (!modal || modal.kind !== 'pin') return;
+    if (key === 'del') modal.pin = modal.pin.slice(0, -1);
+    else if (key === 'ok') { finishPin(); return; }
+    else if (modal.pin.length < 4 && /^[0-9]$/.test(key)) modal.pin += key;
+    paintPin();
+    if (modal.pin.length === 4 && modal.mode === 'check') finishPin();
+  }
+  function finishPin() {
+    var entered = modal && modal.pin || '';
+    if (modal && modal.mode === 'set') {
+      if (entered.length !== 4) { toast('請輸入 4 位數字'); return; }
+      settings.pin = entered;
+      touchSettings();
+      saveLocal();
+      modal = null;
+      render();
+      syncNow();
+      return;
+    }
+    if (entered !== settings.pin) { toast('PIN 不對'); if (modal) { modal.pin = ''; paintPin(); } return; }
     var next = modal && modal.next;
     modal = null;
     if (next) next();
   }
+  function submitPin() { finishPin(); }
   function openEvent(id) {
     var e = state.events.filter(function (x) { return x.id === id; })[0];
     if (!e) return;

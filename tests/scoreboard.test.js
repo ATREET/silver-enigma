@@ -157,9 +157,9 @@ test('merge keeps newest event by uuid and newest settings', function () {
 });
 
 test('version history lists the newest release first', function () {
-  assert.strictEqual(V.current, '1.3');
+  assert.strictEqual(V.current, '1.4');
   assert.strictEqual(V.history[0].version, V.current);
-  assert.deepStrictEqual(V.history.map(function (row) { return row.version; }), ['1.3', '1.2', '1.1', '1.0']);
+  assert.deepStrictEqual(V.history.map(function (row) { return row.version; }), ['1.4', '1.3', '1.2', '1.1', '1.0']);
   V.history.forEach(function (row) {
     assert.strictEqual(row.date, '2026-12-01');
     assert.ok(row.notes.length > 0);
