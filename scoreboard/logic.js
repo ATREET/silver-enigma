@@ -7,11 +7,11 @@
 
   function defaultBands() {
     return [
-      { id: 'gold', emoji: '🌟', name: '超棒週', label: '金色', min: 1150, stars: 2, reward: 'privilege', restriction: '', color: '#F0B429', bg: '#FFE08A', ink: '#8A5A00' },
-      { id: 'pink', emoji: '😊', name: '很好', label: '粉紅', min: 1050, stars: 1, reward: 'none', restriction: '', color: '#D4A8A4', bg: '#F6E8E6', ink: '#9A6B66' },
-      { id: 'blue', emoji: '🙂', name: '達標', label: '藍色', min: 1000, stars: 0, reward: 'none', restriction: '', color: '#A3B5C4', bg: '#E6EEF3', ink: '#5A7385' },
-      { id: 'purple', emoji: '😔', name: '要加油', label: '紫色', min: 900, stars: 0, reward: 'restrict', restriction: '下週平板時間減半', color: '#B5A3C0', bg: '#EEE6F2', ink: '#6F5A7A' },
-      { id: 'grey', emoji: '⚠️', name: '需要調整', label: '灰色', min: null, stars: 0, reward: 'restrict', restriction: '暫停平板，改閱讀或戶外', color: '#A8A49E', bg: '#EDEBE8', ink: '#6B6762' }
+      { id: 'gold', emoji: '🌟', name: '超棒週', label: '金色', min: 1150, stars: 2, reward: 'privilege', restriction: '', color: '#E8B423', bg: '#F6C945', ink: '#5C3B00' },
+      { id: 'pink', emoji: '😊', name: '很好', label: '粉紅', min: 1050, stars: 1, reward: 'none', restriction: '', color: '#E8457A', bg: '#FFB3CC', ink: '#8E1240' },
+      { id: 'blue', emoji: '🙂', name: '達標', label: '藍色', min: 1000, stars: 0, reward: 'none', restriction: '', color: '#2B86D1', bg: '#B7DFFB', ink: '#0A3E66' },
+      { id: 'purple', emoji: '😔', name: '要加油', label: '紫色', min: 900, stars: 0, reward: 'restrict', restriction: '下週平板時間減半', color: '#A44BC4', bg: '#E7C0F2', ink: '#5C1878' },
+      { id: 'grey', emoji: '⚠️', name: '需要調整', label: '灰色', min: null, stars: 0, reward: 'restrict', restriction: '暫停平板，改閱讀或戶外', color: '#5C6778', bg: '#C5CED8', ink: '#1E2730' }
     ];
   }
 
@@ -184,6 +184,33 @@
     return (+settings.startScore || 0) + sum;
   }
 
+  function dayNet(events, ymd) {
+    var sum = 0;
+    activeEvents(events).forEach(function (e) {
+      if (e.type && e.type !== 'score') return;
+      if (dayKey(Date.parse(e.ts)) !== ymd) return;
+      sum += +e.points || 0;
+    });
+    return sum;
+  }
+
+  function endOfDayScore(events, settings, ymd) {
+    var noon = Date.parse(ymd + 'T12:00:00+08:00');
+    var start = weekStartMs(noon);
+    var end = parseTaipei(addDaysYMD(ymd, 1), '00:00');
+    var list = scoreEventsInRange(events, start, end);
+    var sum = 0;
+    list.forEach(function (e) { sum += +e.points || 0; });
+    return (+settings.startScore || 0) + sum;
+  }
+
+  function weekDates(ms) {
+    var start = weekStartMs(ms);
+    var days = [];
+    for (var i = 0; i < 7; i++) days.push(taipeiYMD(start + i * 86400000 + 12 * 3600000));
+    return days;
+  }
+
   function dayNegativeSum(events, ymd) {
     var sum = 0;
     activeEvents(events).forEach(function (e) {
@@ -282,6 +309,59 @@
     return String(a.updatedAt || '') >= String(b.updatedAt || '') ? a : b;
   }
 
+  function gaugeFraction(score, settings) {
+    var bands = sortedBands(settings).slice().reverse();
+    var n = bands.length || 1;
+    var idx = 0;
+    for (var i = 0; i < bands.length; i++) {
+      var min = bands[i].min == null ? -Infinity : +bands[i].min;
+      if (score >= min) idx = i;
+    }
+    var band = bands[idx] || { min: null };
+    var next = bands[idx + 1];
+    var floor;
+    var ceil;
+    if (band.min == null) {
+      ceil = next ? +next.min : score;
+      floor = ceil - 100;
+    } else if (!next) {
+      floor = +band.min;
+      ceil = floor + 150;
+    } else {
+      floor = +band.min;
+      ceil = +next.min;
+    }
+    var span = ceil - floor || 1;
+    var within = (score - floor) / span;
+    if (within < 0) within = 0;
+    if (within > 1) within = 1;
+    return (idx + within) / n;
+  }
+
+  function rareGoodHabits(events, settings, startMs, endMs, limit) {
+    var items = (settings.items || []).filter(function (it) { return it && (+it.points || 0) > 0; });
+    var known = {};
+    items.forEach(function (it) { known[it.id] = true; });
+    var counts = {};
+    scoreEventsInRange(events, startMs, endMs).forEach(function (e) {
+      if (!e.itemId || !known[e.itemId]) return;
+      if ((+e.points || 0) <= 0) return;
+      counts[e.itemId] = (counts[e.itemId] || 0) + 1;
+    });
+    var ranked = items.map(function (it, index) {
+      return {
+        id: it.id, name: it.name, category: it.category || '',
+        points: +it.points || 0, count: counts[it.id] || 0, order: index
+      };
+    });
+    ranked.sort(function (a, b) {
+      if (a.count !== b.count) return a.count - b.count;
+      if (b.points !== a.points) return b.points - a.points;
+      return a.order - b.order;
+    });
+    return ranked.slice(0, limit == null ? 5 : limit);
+  }
+
   function categoryTotals(events, settings, ms) {
     var start = weekStartMs(ms);
     var totals = {};
@@ -308,6 +388,9 @@
     nextBand: nextBand,
     sortedBands: sortedBands,
     weekScore: weekScore,
+    dayNet: dayNet,
+    endOfDayScore: endOfDayScore,
+    weekDates: weekDates,
     dayNegativeSum: dayNegativeSum,
     clampDeduction: clampDeduction,
     prepareScore: prepareScore,
@@ -316,7 +399,9 @@
     ensureSettlements: ensureSettlements,
     mergeEvents: mergeEvents,
     mergeSettings: mergeSettings,
-    categoryTotals: categoryTotals
+    categoryTotals: categoryTotals,
+    gaugeFraction: gaugeFraction,
+    rareGoodHabits: rareGoodHabits
   };
 
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
