@@ -1,0 +1,44 @@
+/* 計分板版本。新版本加在 history 最上面，current 會跟著第一筆。 */
+(function (root) {
+  var SCOREBOARD_RELEASES = [
+    {
+      version: '1.3',
+      date: '2026-12-01',
+      notes: [
+        '金色煙火、粉紅愛心',
+        '星星收集罐與流星動畫',
+        '最近紀錄可以左滑刪除',
+        '設定裡的版本紀錄'
+      ]
+    },
+    {
+      version: '1.2',
+      date: '2026-12-01',
+      notes: [
+        '區間顏色更飽和',
+        '金色改成金屬光澤',
+        '主畫面改成直立溫度計'
+      ]
+    },
+    {
+      version: '1.1',
+      date: '2026-12-01',
+      notes: [
+        '同步按鈕會顯示成功或失敗原因',
+        '主畫面日期、週曆與月曆',
+        '總覽新增最少出現的好習慣 Top 5',
+        '項目庫可以調整分數，刪除前會再確認'
+      ]
+    },
+    {
+      version: '1.0',
+      date: '2026-12-01',
+      notes: [
+        '第一版：計分、區間、星星、總覽、同步、iPad 排版（PR #7）'
+      ]
+    }
+  ];
+  var api = { current: SCOREBOARD_RELEASES[0].version, history: SCOREBOARD_RELEASES };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  else root.ScoreVersion = api;
+})(typeof self !== 'undefined' ? self : this);

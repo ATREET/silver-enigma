@@ -4,6 +4,7 @@ const ASSETS = [
   './index.html',
   './style.css',
   './logic.js',
+  './version.js',
   './app.js',
   './manifest.webmanifest',
   './icons/icon-180.png',

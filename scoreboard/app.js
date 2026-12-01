@@ -721,7 +721,17 @@
       field('同步密語', '<input id="setToken" value="' + esc(settings.syncToken) + '" autocomplete="off">') +
       '<button type="button" class="confirm" data-sync="1">立即同步</button>' +
       '<div class="cta-row"><button class="cta plus" data-export="json">匯出 JSON</button><button class="cta minus" data-export="csv">匯出 CSV</button></div>' +
-      '<label class="confirm" style="display:flex;align-items:center;justify-content:center">匯入 JSON<input id="importFile" type="file" accept="application/json" hidden></label></div>';
+      '<label class="confirm" style="display:flex;align-items:center;justify-content:center">匯入 JSON<input id="importFile" type="file" accept="application/json" hidden></label>' +
+      versionHtml() + '</div>';
+  }
+  function versionHtml() {
+    var rel = window.ScoreVersion || { current: '', history: [] };
+    var list = (rel.history || []).map(function (row) {
+      return '<article class="ver"><div class="ver-h"><b>v' + esc(row.version) + '</b><span>' + esc(row.date) + '</span></div><ul>' +
+        (row.notes || []).map(function (note) { return '<li>' + esc(note) + '</li>'; }).join('') + '</ul></article>';
+    }).join('');
+    return '<section class="version-log"><h3>版本紀錄</h3><p class="version-now">目前版本 <b>v' + esc(rel.current) + '</b></p>' + list +
+      '<p class="version-foot">計分板 v' + esc(rel.current) + '</p></section>';
   }
   function field(label, inner) { return '<div class="field"><label>' + label + '</label>' + inner + '</div>'; }
 

@@ -1,6 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert');
 const L = require('../scoreboard/logic.js');
+const V = require('../scoreboard/version.js');
 
 const thu = Date.parse('2026-11-26T15:00:00+08:00');
 const sunLate = Date.parse('2026-11-29T23:30:00+08:00');
@@ -153,4 +154,14 @@ test('merge keeps newest event by uuid and newest settings', function () {
   assert.strictEqual(merged[0].deleted, true);
   var settings = L.mergeSettings({ title: '甲', updatedAt: '2026-11-01' }, { title: '靖惟的本週表現', updatedAt: '2026-11-02' });
   assert.strictEqual(settings.title, '靖惟的本週表現');
+});
+
+test('version history lists the newest release first', function () {
+  assert.strictEqual(V.current, '1.3');
+  assert.strictEqual(V.history[0].version, V.current);
+  assert.deepStrictEqual(V.history.map(function (row) { return row.version; }), ['1.3', '1.2', '1.1', '1.0']);
+  V.history.forEach(function (row) {
+    assert.strictEqual(row.date, '2026-12-01');
+    assert.ok(row.notes.length > 0);
+  });
 });
