@@ -146,6 +146,20 @@ test('rarest good habits include zeros and break ties by points then library ord
   assert.ok(top.every(function (r) { return r.id !== 'neg' && r.id !== 'a'; }));
 });
 
+test('a newer deletion tombstone removes the score and is not revived by an older copy', function () {
+  var s = L.defaultSettings();
+  var live = [{ id: '1', type: 'score', ts: '2026-11-26T10:00:00+08:00', updatedAt: '2026-11-26T10:00:00Z', points: 10, deleted: false }];
+  var tomb = [{ id: '1', type: 'score', ts: '2026-11-26T10:00:00+08:00', updatedAt: '2026-11-26T12:00:00Z', points: 10, deleted: true, reason: '備註' }];
+  var merged = L.mergeEvents(live, tomb);
+  assert.strictEqual(merged.length, 1);
+  assert.strictEqual(merged[0].deleted, true);
+  assert.strictEqual(merged[0].reason, '備註');
+  assert.strictEqual(L.weekScore(merged, s, thu), 1000);
+  var revived = L.mergeEvents(merged, live);
+  assert.strictEqual(revived[0].deleted, true);
+  assert.strictEqual(L.weekScore(revived, s, thu), 1000);
+});
+
 test('merge keeps newest event by uuid and newest settings', function () {
   var local = [{ id: '1', ts: '2026-11-26T01:00:00Z', updatedAt: '2026-11-26T01:00:00Z', points: 3, deleted: false }];
   var remote = [{ id: '1', ts: '2026-11-26T01:00:00Z', updatedAt: '2026-11-26T02:00:00Z', points: 3, deleted: true }, { id: '2', ts: '2026-11-26T03:00:00Z', points: 5, deleted: false }];
@@ -157,10 +171,10 @@ test('merge keeps newest event by uuid and newest settings', function () {
 });
 
 test('version history lists the newest release first', function () {
-  assert.strictEqual(V.current, '1.5');
+  assert.strictEqual(V.current, '1.6');
   assert.strictEqual(V.history[0].version, V.current);
-  assert.deepStrictEqual(V.history.map(function (row) { return row.version; }), ['1.5', '1.4', '1.3', '1.2', '1.1', '1.0']);
-  assert.ok(V.history[0].notes[0].indexOf('每 1 分鐘自動同步') !== -1);
+  assert.deepStrictEqual(V.history.map(function (row) { return row.version; }), ['1.6', '1.5', '1.4', '1.3', '1.2', '1.1', '1.0']);
+  assert.ok(V.history[0].notes.join('').indexOf('今日紀錄') !== -1);
   V.history.forEach(function (row) {
     assert.strictEqual(row.date, '2026-12-01');
     assert.ok(row.notes.length > 0);

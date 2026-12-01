@@ -2,6 +2,15 @@
 (function (root) {
   var SCOREBOARD_RELEASES = [
     {
+      version: '1.6',
+      date: '2026-12-01',
+      notes: [
+        '主畫面改為今日紀錄，固定高度可捲動',
+        '紀錄可以勾選多筆或整天一起刪除',
+        '加減分可以寫備註，確認後留在原頁並顯示今天次數'
+      ]
+    },
+    {
       version: '1.5',
       date: '2026-12-01',
       notes: [
