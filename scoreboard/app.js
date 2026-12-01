@@ -111,9 +111,6 @@
   var meteorPlayed = false;
   var jarFrom = null;
   var fx = { stop: false, raf: 0, meteor: 0 };
-  function motionOK() {
-    return !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  }
   function render() {
     var entering = screen === 'home' && !homeOpen;
     if (screen !== 'home') {
@@ -201,7 +198,7 @@
       '<div class="home-secondary"><div class="card today-card"><div><div class="tl">今天淨變化</div><div class="ts">已記錄 ' + today.count + ' 筆</div></div><div><div class="net ' + (today.net >= 0 ? 'up' : 'dn') + '">' + signed(today.net) + '</div><div class="cap-mini">已扣 ' + today.deducted + ' / −' + settings.dailyCap + '</div></div></div>' +
       '<div class="cta-row"><button class="cta plus" data-go-add="1">＋ 加分</button><button class="cta minus" data-go-add="-1">－ 扣分</button></div>' +
       '<div class="quick-grid">' + quick + '</div>' +
-      '<div class="recent-head">最近紀錄 <button data-nav="log">全部</button></div><div class="card">' + (recent.length ? recent.map(entryHtml).join('') : '<div class="entry"><div class="ename">尚無紀錄</div></div>') + '</div></div></div>';
+      '<div class="recent-head">最近紀錄 <button data-nav="log">全部</button></div><div class="card">' + (recent.length ? recent.map(swipeRow).join('') : '<div class="entry"><div class="ename">尚無紀錄</div></div>') + '</div></div></div>';
   }
 
   function jarHtml(shown, actual) {
@@ -377,7 +374,7 @@
     for (var i = 0; i < old.length; i++) old[i].remove();
     fx.stop = false;
     if (screen !== 'home') return;
-    if (!motionOK() || document.hidden) {
+    if (document.hidden) {
       if (!meteorPlayed) settleStars();
       return;
     }
@@ -436,6 +433,37 @@
   function entryHtml(e) {
     var up = (+e.points || 0) >= 0;
     return '<button class="entry" data-event="' + esc(e.id) + '"><div class="etime">' + fmtTime(e.ts) + '</div><div class="ename">' + esc(e.itemName || e.item || '') + (e.reason ? '<div class="run">' + esc(e.reason) + '</div>' : '') + '</div><div class="epts ' + (up ? 'up' : 'dn') + '">' + signed(e.points) + '</div><div class="who ' + whoClass(e.recorder) + '">' + whoShort(e.recorder) + '</div></button>';
+  }
+  function swipeRow(e) {
+    return '<div class="swipe-row" data-swipe="' + esc(e.id) + '"><div class="swipe-front">' + entryHtml(e) + '</div><button type="button" class="swipe-del" data-swipe-del="' + esc(e.id) + '">刪除</button></div>';
+  }
+  function closeSwipes(except) {
+    var rows = document.querySelectorAll('.swipe-row');
+    for (var i = 0; i < rows.length; i++) {
+      if (rows[i] === except) continue;
+      rows[i].classList.remove('open', 'dragging');
+      var front = rows[i].querySelector('.swipe-front');
+      if (front) front.style.transform = '';
+    }
+  }
+  function startSwipeDelete(id) {
+    closeSwipes();
+    askPin(function () {
+      var e = eventById(id);
+      if (!e) return;
+      modal = {
+        kind: 'delete',
+        html: '<div class="sheet"><h3>確定刪除？</h3><p>刪掉「' + esc(e.itemName || '') + '」' + signed(e.points) + '。</p><div class="cta-row"><button type="button" class="cta" data-close="1">取消</button><button type="button" class="danger-btn" data-confirm-del="1">刪除</button></div></div>',
+        run: function () {
+          e.deleted = true;
+          e.updatedAt = nowIso();
+          saveLocal();
+          render();
+          syncNow();
+        }
+      };
+      render();
+    });
   }
   function signed(n) { n = +n || 0; return (n > 0 ? '+' : n < 0 ? '−' : '') + Math.abs(n); }
 
@@ -719,7 +747,9 @@
   }
 
   document.body.addEventListener('click', function (ev) {
-    var t = ev.target.closest('[data-nav],[data-go-add],[data-sign],[data-cat],[data-pick],[data-confirm-add],[data-rec],[data-edit-title],[data-sync],[data-redeem],[data-event],[data-quick],[data-ov],[data-export],[data-add-priv],[data-add-item],[data-item-del],[data-item-move],[data-priv-del],[data-pin-ok],[data-close],[data-do-delete],[data-do-save-edit],[data-day],[data-cal-toggle],[data-cal-move],[data-edit-pts],[data-step],[data-save-pts],[data-confirm-del]');
+    if (Date.now() - swipeAt < 400 && ev.target.closest('.swipe-front')) return;
+    if (!ev.target.closest('.swipe-row')) closeSwipes();
+    var t = ev.target.closest('[data-nav],[data-go-add],[data-sign],[data-cat],[data-pick],[data-confirm-add],[data-rec],[data-edit-title],[data-sync],[data-redeem],[data-event],[data-quick],[data-ov],[data-export],[data-add-priv],[data-add-item],[data-item-del],[data-item-move],[data-priv-del],[data-pin-ok],[data-close],[data-do-delete],[data-do-save-edit],[data-day],[data-cal-toggle],[data-cal-move],[data-edit-pts],[data-step],[data-save-pts],[data-confirm-del],[data-swipe-del]');
     if (!t) return;
     if (t.dataset.nav) { screen = t.dataset.nav; render(); return; }
     if (t.dataset.goAdd) { addSign = +t.dataset.goAdd; screen = 'add'; render(); return; }
@@ -735,7 +765,13 @@
     if (t.dataset.redeem) { redeem(); return; }
     if (t.dataset.quick) { quickAdd(t.dataset.quick); return; }
     if (t.dataset.confirmAdd) { confirmAdd(); return; }
-    if (t.dataset.event) { askPin(function () { openEvent(t.dataset.event); }); return; }
+    if (t.dataset.event) {
+      var openRow = t.closest('.swipe-row');
+      if (openRow && openRow.classList.contains('open')) { closeSwipes(); return; }
+      askPin(function () { openEvent(t.dataset.event); });
+      return;
+    }
+    if (t.dataset.swipeDel) { startSwipeDelete(t.dataset.swipeDel); return; }
     if (t.dataset.ov) { overview = t.dataset.ov; render(); return; }
     if (t.dataset.export) { exportFile(t.dataset.export); return; }
     if (t.dataset.addPriv) { addPriv(); return; }
@@ -759,6 +795,59 @@
     manualSync();
   });
   document.body.addEventListener('pointercancel', stopStepHold);
+  var swipe = null;
+  var swipeAt = 0;
+  function trackSwipe(ev) {
+    var row = ev.target.closest('.swipe-row');
+    if (!row || ev.target.closest('.swipe-del')) {
+      if (!row) closeSwipes();
+      return;
+    }
+    closeSwipes(row);
+    swipe = { row: row, x: ev.clientX, y: ev.clientY, dx: 0, locked: '', id: ev.pointerId };
+  }
+  function moveSwipe(ev) {
+    if (!swipe || ev.pointerId !== swipe.id) return;
+    var dx = ev.clientX - swipe.x;
+    var dy = ev.clientY - swipe.y;
+    if (!swipe.locked) {
+      if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
+      swipe.locked = Math.abs(dx) > Math.abs(dy) + 4 ? 'h' : 'v';
+      if (swipe.locked === 'v') { swipe = null; return; }
+    }
+    var x = dx > 0 ? 0 : Math.max(dx, -swipe.row.clientWidth);
+    swipe.dx = x;
+    swipe.row.classList.add('dragging');
+    var front = swipe.row.querySelector('.swipe-front');
+    if (front) front.style.transform = 'translateX(' + x + 'px)';
+  }
+  function endSwipe(ev) {
+    if (!swipe || (ev && ev.pointerId != null && ev.pointerId !== swipe.id)) return;
+    var row = swipe.row;
+    var dx = swipe.dx;
+    var locked = swipe.locked;
+    swipe = null;
+    row.classList.remove('dragging');
+    var front = row.querySelector('.swipe-front');
+    if (locked !== 'h') return;
+    swipeAt = Date.now();
+    if (dx <= -Math.min(row.clientWidth * 0.55, 220)) {
+      if (front) front.style.transform = '';
+      startSwipeDelete(row.getAttribute('data-swipe'));
+      return;
+    }
+    if (dx <= -48) {
+      if (front) front.style.transform = 'translateX(-84px)';
+      row.classList.add('open');
+    } else if (front) front.style.transform = '';
+  }
+  document.body.addEventListener('pointerdown', trackSwipe);
+  document.body.addEventListener('pointermove', moveSwipe);
+  document.body.addEventListener('pointerup', endSwipe);
+  document.body.addEventListener('pointercancel', endSwipe);
+  document.body.addEventListener('touchmove', function (ev) {
+    if (swipe && swipe.locked === 'h') ev.preventDefault();
+  }, { passive: false });
   document.body.addEventListener('pointerdown', function (ev) {
     var btn = ev.target.closest('[data-step]');
     if (!btn) return;
