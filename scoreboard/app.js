@@ -107,7 +107,27 @@
     syncNow();
   }
 
+  var homeOpen = false;
+  var meteorPlayed = false;
+  var jarFrom = null;
+  var fx = { stop: false, raf: 0, meteor: 0 };
+  function motionOK() {
+    return !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  }
   function render() {
+    var entering = screen === 'home' && !homeOpen;
+    if (screen !== 'home') {
+      homeOpen = false;
+      meteorPlayed = false;
+      jarFrom = null;
+      stopFx();
+    } else if (entering) {
+      meteorPlayed = false;
+      var actualStars = L.starBalance(state.events, settings.starCost);
+      var seenRaw = localStorage.getItem('scoreboard.starsSeen');
+      var seen = seenRaw == null ? null : +seenRaw;
+      jarFrom = (seen != null && actualStars > seen) ? seen : null;
+    }
     document.getElementById('rail').innerHTML = navHtml(true);
     document.getElementById('tabs').innerHTML = navHtml(false);
     var main = document.getElementById('main');
@@ -120,12 +140,14 @@
     else if (screen === 'log') main.innerHTML = viewLog();
     else if (screen === 'overview') main.innerHTML = viewOverview();
     else main.innerHTML = viewSettings();
+    if (screen === 'home') homeOpen = true;
     var modalEl = document.getElementById('modal');
     modalEl.hidden = !modal;
     modalEl.innerHTML = modal ? modal.html : '';
     requestAnimationFrame(function () {
       var fills = document.querySelectorAll('.gauge-fill');
       for (var i = 0; i < fills.length; i++) fills[i].style.height = fills[i].getAttribute('data-gauge') + '%';
+      if (screen === 'home') beginHomeFx();
     });
   }
   function navHtml(rail) {
@@ -163,10 +185,7 @@
     }
     lastBandId = band ? band.id : lastBandId;
     lastGauge = fraction;
-    var starIcons = '';
-    for (var i = 0; i < settings.starCost; i++) starIcons += i < (stars % settings.starCost) ? '⭐' : '<span style="opacity:.28">⭐</span>';
-    var need = settings.starCost - (stars % settings.starCost);
-    if (stars > 0 && stars % settings.starCost === 0) need = 0;
+    var shownStars = (!meteorPlayed && jarFrom != null) ? jarFrom : stars;
     var quick = settings.items.filter(function (it) { return it.points > 0; }).slice(0, 6).map(function (it) {
       return '<button class="item-card" data-quick="' + esc(it.id) + '"><b>' + esc(it.name) + '</b><span class="pts up">+' + it.points + '</span></button>';
     }).join('');
@@ -178,14 +197,198 @@
       (chip ? '<div class="priv-chip">' + chip + '</div>' : '') +
       '<div class="prog-hint">' + hint + '</div></div>' + gaugeHtml(band, fraction, fromGauge) + '</div>' +
       weekStripHtml(now) + monthCalHtml(now) +
-      '<div class="card star-card"><div class="stars">' + starIcons + '</div><div class="star-meta"><b>星星 ' + stars + ' / ' + settings.starCost + '</b><span>' + (need === 0 ? '可以換禮物了' : '再集 ' + need + ' 顆可換' + esc(settings.giftLabel)) + '</span></div>' +
-      (stars >= settings.starCost ? '<button class="redeem" data-redeem="1">兌換</button>' : '') + '</div></div>' +
+      jarHtml(shownStars, stars) + '</div>' +
       '<div class="home-secondary"><div class="card today-card"><div><div class="tl">今天淨變化</div><div class="ts">已記錄 ' + today.count + ' 筆</div></div><div><div class="net ' + (today.net >= 0 ? 'up' : 'dn') + '">' + signed(today.net) + '</div><div class="cap-mini">已扣 ' + today.deducted + ' / −' + settings.dailyCap + '</div></div></div>' +
       '<div class="cta-row"><button class="cta plus" data-go-add="1">＋ 加分</button><button class="cta minus" data-go-add="-1">－ 扣分</button></div>' +
       '<div class="quick-grid">' + quick + '</div>' +
       '<div class="recent-head">最近紀錄 <button data-nav="log">全部</button></div><div class="card">' + (recent.length ? recent.map(entryHtml).join('') : '<div class="entry"><div class="ename">尚無紀錄</div></div>') + '</div></div></div>';
   }
 
+  function jarHtml(shown, actual) {
+    var cost = settings.starCost || 8;
+    var need = cost - (shown % cost);
+    if (shown > 0 && shown % cost === 0) need = 0;
+    var glyphs = '';
+    var n = Math.max(0, Math.min(shown, cost));
+    for (var i = 0; i < n; i++) glyphs += '<i>⭐</i>';
+    var h = cost ? Math.round(n / cost * 100) : 0;
+    return '<div class="card star-jar"><div class="jar" aria-hidden="true"><div class="jar-neck"></div><div class="jar-body"><div class="jar-fill" id="jarFill" style="height:' + h + '%"></div><div class="jar-stars" id="jarStars">' + glyphs + '</div><div class="jar-shine"></div></div></div><div class="star-meta"><b>星星收集器</b><span id="starCount">' + shown + ' / ' + cost + '</span><span id="starHint">' + (need === 0 ? '可以換禮物了' : '再集 ' + need + ' 顆可換' + esc(settings.giftLabel)) + '</span></div>' +
+      (actual >= cost ? '<button class="redeem" data-redeem="1">兌換</button>' : '') + '</div>';
+  }
+  function paintJar(n) {
+    var cost = settings.starCost || 8;
+    var count = document.getElementById('starCount');
+    if (count) count.textContent = n + ' / ' + cost;
+    var fill = document.getElementById('jarFill');
+    var shown = Math.max(0, Math.min(n, cost));
+    if (fill) fill.style.height = (cost ? Math.round(shown / cost * 100) : 0) + '%';
+    var box = document.getElementById('jarStars');
+    if (box) {
+      var glyphs = '';
+      for (var i = 0; i < shown; i++) glyphs += '<i>⭐</i>';
+      box.innerHTML = glyphs;
+    }
+    var hint = document.getElementById('starHint');
+    if (hint) {
+      var need = cost - (n % cost);
+      if (n > 0 && n % cost === 0) need = 0;
+      hint.textContent = need === 0 ? '可以換禮物了' : '再集 ' + need + ' 顆可換' + settings.giftLabel;
+    }
+  }
+  function settleStars() {
+    var actual = L.starBalance(state.events, settings.starCost);
+    localStorage.setItem('scoreboard.starsSeen', String(actual));
+    jarFrom = null;
+    meteorPlayed = true;
+    paintJar(actual);
+  }
+  function tickStars(from, to) {
+    var n = from;
+    function step() {
+      if (n < to) n += 1;
+      paintJar(n);
+      if (n < to) fx.tick = setTimeout(step, 240);
+      else localStorage.setItem('scoreboard.starsSeen', String(to));
+    }
+    step();
+  }
+  function stopFx() {
+    fx.stop = true;
+    if (fx.raf) cancelAnimationFrame(fx.raf);
+    if (fx.meteor) cancelAnimationFrame(fx.meteor);
+    if (fx.tick) clearTimeout(fx.tick);
+    fx.raf = 0;
+    fx.meteor = 0;
+    fx.tick = 0;
+  }
+  function fitCanvas(canvas, host) {
+    var rect = host.getBoundingClientRect();
+    var w = Math.max(1, Math.floor(rect.width));
+    var h = Math.max(1, Math.floor(rect.height));
+    if (canvas.width !== w) canvas.width = w;
+    if (canvas.height !== h) canvas.height = h;
+    return { w: w, h: h };
+  }
+  function startFireworks(host) {
+    var canvas = document.createElement('canvas');
+    canvas.className = 'fx-canvas';
+    host.appendChild(canvas);
+    var ctx = canvas.getContext('2d');
+    var parts = [];
+    var last = 0;
+    function burst(w, h) {
+      var cx = w * (0.22 + Math.random() * 0.56);
+      var cy = h * (0.18 + Math.random() * 0.4);
+      var colors = ['#FFE08A', '#F6C945', '#FFF6C4', '#E8B423', '#FFD6E4', '#FFFFFF'];
+      for (var i = 0; i < 12; i++) {
+        var a = (Math.PI * 2 * i) / 12;
+        var sp = 0.45 + (i % 3) * 0.18;
+        parts.push({ x: cx, y: cy, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 1, color: colors[i % colors.length] });
+      }
+    }
+    function frame(t) {
+      if (fx.stop || !canvas.isConnected) return;
+      if (document.hidden) { fx.raf = requestAnimationFrame(frame); return; }
+      var size = fitCanvas(canvas, host);
+      if (!last) last = t - 3600;
+      if (t - last > 4600) { burst(size.w, size.h); last = t; }
+      ctx.clearRect(0, 0, size.w, size.h);
+      for (var i = parts.length - 1; i >= 0; i--) {
+        var p = parts[i];
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += 0.01;
+        p.life -= 0.014;
+        if (p.life <= 0) { parts.splice(i, 1); continue; }
+        ctx.globalAlpha = Math.max(0, p.life) * 0.85;
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, 2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+      if (parts.length > 24) parts.splice(0, parts.length - 24);
+      fx.raf = requestAnimationFrame(frame);
+    }
+    fx.raf = requestAnimationFrame(frame);
+  }
+  function startHearts(host) {
+    var wrap = document.createElement('div');
+    wrap.className = 'hearts';
+    wrap.setAttribute('aria-hidden', 'true');
+    for (var i = 0; i < 5; i++) wrap.appendChild(document.createElement('i'));
+    host.appendChild(wrap);
+  }
+  function startMeteor() {
+    var host = document.querySelector('.home-primary');
+    var jar = document.querySelector('.jar-neck');
+    if (!host || !jar) { settleStars(); return; }
+    var canvas = document.createElement('canvas');
+    canvas.className = 'fx-canvas meteor-canvas';
+    host.appendChild(canvas);
+    var ctx = canvas.getContext('2d');
+    var started = 0;
+    function frame(t) {
+      if (fx.stop || !canvas.isConnected) return;
+      if (document.hidden) { fx.meteor = requestAnimationFrame(frame); return; }
+      var size = fitCanvas(canvas, host);
+      var hostRect = host.getBoundingClientRect();
+      var neck = jar.getBoundingClientRect();
+      var tx = neck.left + neck.width / 2 - hostRect.left;
+      var ty = neck.top + neck.height / 2 - hostRect.top;
+      if (!started) started = t;
+      var p = Math.min(1, (t - started) / 900);
+      var ease = 1 - Math.pow(1 - p, 2);
+      var x0 = size.w * 0.08;
+      var y0 = 12;
+      var x = x0 + (tx - x0) * ease;
+      var y = y0 + (ty - y0) * ease;
+      ctx.clearRect(0, 0, size.w, size.h);
+      for (var i = 6; i >= 0; i--) {
+        var k = Math.max(0, p - i * 0.03);
+        var e = 1 - Math.pow(1 - k, 2);
+        ctx.globalAlpha = (1 - i / 7) * 0.8;
+        ctx.fillStyle = i === 0 ? '#FFF6C4' : '#E8B423';
+        ctx.beginPath();
+        ctx.arc(x0 + (tx - x0) * e, y0 + (ty - y0) * e, i === 0 ? 4 : 2.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+      if (p >= 1) {
+        var actual = L.starBalance(state.events, settings.starCost);
+        var from = jarFrom == null ? actual : jarFrom;
+        jarFrom = null;
+        if (from < actual) tickStars(from, actual);
+        else settleStars();
+        canvas.remove();
+        return;
+      }
+      fx.meteor = requestAnimationFrame(frame);
+    }
+    fx.meteor = requestAnimationFrame(frame);
+  }
+  function beginHomeFx() {
+    fx.stop = true;
+    if (fx.raf) cancelAnimationFrame(fx.raf);
+    if (fx.meteor) cancelAnimationFrame(fx.meteor);
+    fx.raf = 0;
+    fx.meteor = 0;
+    var old = document.querySelectorAll('.fx-canvas, .hearts');
+    for (var i = 0; i < old.length; i++) old[i].remove();
+    fx.stop = false;
+    if (screen !== 'home') return;
+    if (!motionOK() || document.hidden) {
+      if (!meteorPlayed) settleStars();
+      return;
+    }
+    var hero = document.querySelector('.hero');
+    if (hero && hero.classList.contains('hero-gold')) startFireworks(hero);
+    if (hero && hero.classList.contains('hero-pink')) startHearts(hero);
+    if (!meteorPlayed) {
+      meteorPlayed = true;
+      startMeteor();
+    }
+  }
   function gaugeHtml(current, fraction, from) {
     var bands = L.sortedBands(settings).slice().reverse();
     var segs = bands.map(function (b) {
@@ -948,6 +1151,10 @@
       });
   }
   window.addEventListener('online', function () { syncNow(); });
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden) stopFx();
+    else if (screen === 'home') beginHomeFx();
+  });
   window.addEventListener('resize', noteLayout);
   window.addEventListener('orientationchange', noteLayout);
   function noteLayout() {
