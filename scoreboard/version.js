@@ -2,6 +2,13 @@
 (function (root) {
   var SCOREBOARD_RELEASES = [
     {
+      version: '1.5',
+      date: '2026-12-01',
+      notes: [
+        '使用時每 1 分鐘自動同步，切回 App 或重新連線時也會同步'
+      ]
+    },
+    {
       version: '1.4',
       date: '2026-12-01',
       notes: [
