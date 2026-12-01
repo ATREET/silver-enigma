@@ -57,7 +57,7 @@ MPC 鼓聲是這個專案自己用 Web Audio 合成的，沒有取用第三方�
 
 - 檔案：`scoreboard/`（`index.html`、`app.js`、`logic.js`、`style.css`、`sw.js`、`manifest.webmanifest`、`icons/`、`apps-script/Code.gs`、`SETUP.md`）
 - 測試：`node --test tests/scoreboard.test.js`
-- 計分板 Service Worker 快取名稱是 `scoreboard-v3`，只負責 `/scoreboard/`。鋼琴的 `sw.js` 不會攔截這個路徑，也不會清掉計分板的快取。
+- 計分板 Service Worker 快取名稱是 `scoreboard-v4`，只負責 `/scoreboard/`。鋼琴的 `sw.js` 不會攔截這個路徑，也不會清掉計分板的快取。
 
 ## 更新程式後
-修改檔案後請把 `sw.js` 裡的 `CACHE` 版本號加一（目前是 `piano-v7`），手機上重新開啟 App 兩次即可拿到新版。計分板改版時改的是 `scoreboard/sw.js` 的 `scoreboard-v3`，不要動鋼琴的版本號。主畫面在金色有少量煙火、在粉紅有慢慢上升的愛心；星星收集器每次回到主畫面會有一顆流星飛進瓶子。這些動畫會照常播放。最近紀錄可以往左滑出刪除，確認前要輸入家長 PIN。GitHub Pages 由 `main` 分支的根目錄提供，不使用 Actions。
+修改檔案後請把 `sw.js` 裡的 `CACHE` 版本號加一（目前是 `piano-v7`），手機上重新開啟 App 兩次即可拿到新版。計分板改版時改的是 `scoreboard/sw.js` 的 `scoreboard-v4`，不要動鋼琴的版本號。主畫面在金色有少量煙火、在粉紅有慢慢上升的愛心；星星收集器每次回到主畫面會有一顆流星飛進瓶子。這些動畫會照常播放。最近紀錄可以往左滑出刪除，確認前要輸入家長 PIN。GitHub Pages 由 `main` 分支的根目錄提供，不使用 Actions。

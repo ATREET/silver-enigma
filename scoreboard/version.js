@@ -2,6 +2,15 @@
 (function (root) {
   var SCOREBOARD_RELEASES = [
     {
+      version: '1.4',
+      date: '2026-12-01',
+      notes: [
+        '版本紀錄預設只顯示最新一版，可展開舊版本',
+        '家長 PIN 改成畫面上的數字鍵盤',
+        '溫度計旁邊有分數箭頭，會跟著分數升降'
+      ]
+    },
+    {
       version: '1.3',
       date: '2026-12-01',
       notes: [
