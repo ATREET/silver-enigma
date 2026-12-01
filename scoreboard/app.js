@@ -113,6 +113,7 @@
   var jarFrom = null;
   var fx = { stop: false, raf: 0, meteor: 0 };
   function render() {
+    syncRenderPending = false;
     var entering = screen === 'home' && !homeOpen;
     if (screen !== 'home') {
       homeOpen = false;
@@ -879,6 +880,7 @@
       if (front) front.style.transform = 'translateX(-84px)';
       row.classList.add('open');
     } else if (front) front.style.transform = '';
+    flushDeferredRender();
   }
   document.body.addEventListener('pointerdown', trackSwipe);
   document.body.addEventListener('pointermove', moveSwipe);
@@ -903,6 +905,7 @@
     settings[t.id === 'setUrl' ? 'syncUrl' : 'syncToken'] = t.value.trim();
     touchSettings();
     saveLocal();
+    armSyncTimer();
   });
   document.body.addEventListener('change', function (ev) {
     var t = ev.target;
@@ -1247,8 +1250,46 @@
     syncNow(true);
   }
   var syncGen = 0;
+  var syncInFlight = false;
+  var syncWantsToast = false;
+  var syncTimer = null;
+  var syncRenderPending = false;
+  function uiBusy() {
+    if (modal) return true;
+    if (swipe) return true;
+    var el = document.activeElement;
+    if (!el || el === document.body || el === document.documentElement) return false;
+    var tag = el.tagName;
+    return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
+  }
+  function flushDeferredRender() {
+    if (!syncRenderPending || uiBusy()) return;
+    render();
+  }
+  function showSyncResult(manual) {
+    if (manual || !uiBusy()) render();
+    else {
+      syncRenderPending = true;
+      paintSyncStatus();
+    }
+  }
+  function armSyncTimer() {
+    if (syncTimer) clearInterval(syncTimer);
+    syncTimer = null;
+    if (document.visibilityState !== 'visible') return;
+    if (!settings.syncUrl || !settings.syncToken) return;
+    syncTimer = setInterval(function () {
+      if (document.visibilityState !== 'visible' || syncInFlight) return;
+      syncNow(false);
+    }, 60000);
+  }
   function syncNow(manual) {
     if (manual) readSyncFields();
+    if (syncInFlight) {
+      if (manual) syncWantsToast = true;
+      if (manual) toast('同步中…', 4500);
+      return;
+    }
     var urlWarn = execUrlProblem(settings.syncUrl);
     if (!settings.syncUrl || !settings.syncToken) {
       syncState = 'unset';
@@ -1268,6 +1309,7 @@
     }
     syncState = 'syncing';
     syncError = '';
+    syncInFlight = true;
     saveSyncMeta();
     paintSyncStatus();
     if (manual) toast('同步中…', 4500);
@@ -1287,8 +1329,10 @@
         syncError = '';
         syncAt = nowIso();
         saveSyncMeta();
-        render();
-        if (manual) toast('同步成功', 4500);
+        var announce = manual || syncWantsToast;
+        syncWantsToast = false;
+        showSyncResult(announce);
+        if (announce) toast('同步成功', 4500);
       })
       .catch(function (err) {
         if (gen !== syncGen) return;
@@ -1296,14 +1340,30 @@
         syncState = navigator.onLine ? 'error' : 'offline';
         syncError = msg;
         saveSyncMeta();
-        render();
-        if (manual) toast('同步失敗：' + msg, 4500);
+        var announce = manual || syncWantsToast;
+        syncWantsToast = false;
+        showSyncResult(announce);
+        if (announce) toast('同步失敗：' + msg, 4500);
+      })
+      .then(function () {
+        if (gen === syncGen) syncInFlight = false;
       });
   }
-  window.addEventListener('online', function () { syncNow(); });
+  window.addEventListener('online', function () {
+    if (document.visibilityState === 'visible') syncNow(false);
+  });
   document.addEventListener('visibilitychange', function () {
-    if (document.hidden) stopFx();
-    else if (screen === 'home') beginHomeFx();
+    if (document.hidden) {
+      if (syncTimer) { clearInterval(syncTimer); syncTimer = null; }
+      stopFx();
+      return;
+    }
+    armSyncTimer();
+    syncNow(false);
+    if (screen === 'home') beginHomeFx();
+  });
+  document.body.addEventListener('focusout', function () {
+    setTimeout(flushDeferredRender, 30);
   });
   window.addEventListener('resize', noteLayout);
   window.addEventListener('orientationchange', noteLayout);
@@ -1316,6 +1376,7 @@
 
   noteLayout();
   boot();
+  armSyncTimer();
   if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(function () {});
   }
