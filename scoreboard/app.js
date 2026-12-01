@@ -14,7 +14,22 @@
   var overview = 'week';
   var editingTitle = false;
   var syncState = settings.syncUrl ? 'idle' : 'unset';
+  var syncError = '';
+  var syncAt = '';
+  var calOpen = false;
+  var calMonth = '';
   var modal = null;
+  var lastBandId = null;
+  var lastGauge = null;
+  var lastSyncTap = 0;
+  try {
+    var syncMeta = JSON.parse(localStorage.getItem('scoreboard.syncMeta') || 'null');
+    if (syncMeta) {
+      if (syncMeta.state) syncState = syncMeta.state;
+      syncError = syncMeta.error || '';
+      syncAt = syncMeta.at || '';
+    }
+  } catch (e) {}
 
   function loadState() {
     var fresh = { settings: L.defaultSettings(), events: [] };
@@ -32,6 +47,13 @@
     if (!fresh.settings.title) fresh.settings.title = base.title;
     if (!fresh.settings.childName) fresh.settings.childName = base.childName;
     if (!fresh.events) fresh.events = [];
+    (fresh.settings.bands || []).forEach(function (b) {
+      var match = base.bands.filter(function (d) { return d.id === b.id; })[0];
+      if (!match) return;
+      b.color = match.color;
+      b.bg = match.bg;
+      b.ink = match.ink;
+    });
     return fresh;
   }
   function deviceId() {
@@ -56,12 +78,12 @@
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
     });
   }
-  function toast(msg) {
+  function toast(msg, ms) {
     var el = document.getElementById('toast');
     el.hidden = false;
     el.textContent = msg;
     clearTimeout(toast._t);
-    toast._t = setTimeout(function () { el.hidden = true; }, 2800);
+    toast._t = setTimeout(function () { el.hidden = true; }, ms || 2800);
   }
   function nowIso() { return new Date().toISOString(); }
   function whoClass(name) { return name === '爸爸' ? 'ba' : 'ma'; }
@@ -90,7 +112,9 @@
     document.getElementById('tabs').innerHTML = navHtml(false);
     var main = document.getElementById('main');
     var band = bandOf(L.weekScore(state.events, settings, Date.now()));
-    document.body.style.background = screen === 'home' && band ? band.bg : '';
+    document.body.style.background = '';
+    document.body.classList.remove('home-band-gold', 'home-band-pink', 'home-band-blue', 'home-band-purple', 'home-band-grey');
+    if (screen === 'home' && band) document.body.classList.add('home-band-' + band.id);
     if (screen === 'home') main.innerHTML = viewHome();
     else if (screen === 'add') main.innerHTML = viewAdd();
     else if (screen === 'log') main.innerHTML = viewLog();
@@ -99,6 +123,10 @@
     var modalEl = document.getElementById('modal');
     modalEl.hidden = !modal;
     modalEl.innerHTML = modal ? modal.html : '';
+    requestAnimationFrame(function () {
+      var fills = document.querySelectorAll('.gauge-fill');
+      for (var i = 0; i < fills.length; i++) fills[i].style.height = fills[i].getAttribute('data-gauge') + '%';
+    });
   }
   function navHtml(rail) {
     var items = [['home', '🏠', '主畫面'], ['log', '📋', '紀錄'], ['overview', '📊', '總覽'], ['settings', '⚙️', '設定']];
@@ -124,18 +152,17 @@
     var recent = L.scoreEventsInRange(state.events, L.weekStartMs(now), L.weekEndMs(now)).slice(-3).reverse();
     var prev = previousSettlement(now);
     var chip = privilegeChip(prev);
-    var pct = 0;
     var hint = '已在最高區間';
-    if (next && next.min != null) {
-      var floor = band && band.min != null ? band.min : score;
-      pct = Math.max(0, Math.min(100, (score - floor) / (next.min - floor) * 100));
-      hint = '再 ' + (next.min - score) + ' 分就到 ' + next.emoji + ' ' + next.name;
+    if (next && next.min != null) hint = '再 ' + (next.min - score) + ' 分就到 ' + next.emoji + ' ' + next.name;
+    var fraction = L.gaugeFraction(score, settings);
+    var fromGauge = lastGauge == null ? 0 : lastGauge;
+    var celebrate = '';
+    if (band && lastBandId && (band.id === 'pink' || band.id === 'gold')) {
+      var rank = { grey: 0, purple: 1, blue: 2, pink: 3, gold: 4 };
+      if ((rank[band.id] || 0) > (rank[lastBandId] || 0)) celebrate = ' just-reached';
     }
-    var ladder = L.sortedBands(settings).map(function (b) {
-      var on = band && b.id === band.id;
-      var range = b.min == null ? '其餘' : (b.min + '+');
-      return '<div class="ladder-item' + (on ? ' on' : '') + '" style="background:' + b.bg + ';color:' + b.ink + ';' + (on ? 'border-color:' + b.color : '') + '"><span>' + b.emoji + '</span><span class="nm">' + esc(b.name) + '</span><span class="rg">' + esc(b.label) + ' ' + range + '</span></div>';
-    }).join('');
+    lastBandId = band ? band.id : lastBandId;
+    lastGauge = fraction;
     var starIcons = '';
     for (var i = 0; i < settings.starCost; i++) starIcons += i < (stars % settings.starCost) ? '⭐' : '<span style="opacity:.28">⭐</span>';
     var need = settings.starCost - (stars % settings.starCost);
@@ -146,12 +173,11 @@
     return '<div class="home"><div class="home-primary"><div class="home-top"><div><div class="kicker">' + esc(fmtDay(L.dayKey(now))) + '</div>' +
       '<button class="title-btn" id="titleBtn" data-edit-title="1">' + esc(settings.title) + '</button></div>' +
       '<button class="sync-pill' + (syncState === 'ok' || syncState === 'unset' ? '' : ' warn') + '" data-sync="1"><i class="sync-dot"></i>' + syncLabel() + '</button></div>' +
-      '<div class="hero" style="background:' + band.bg + ';color:' + band.ink + '"><div class="score">' + score + '</div>' +
+      '<div class="hero hero-' + band.id + celebrate + '"><div class="hero-main"><div class="score">' + score + '</div>' +
       '<div class="band-hero"><div class="band-emoji">' + band.emoji + '</div><div><div class="band-title">' + esc(band.name) + '</div><div class="band-sub">' + esc(band.label) + ' · ' + bandRange(band) + '</div></div></div>' +
-      (chip ? '<div class="priv-chip">' + chip + '</div>' : '') + '</div>' +
-      '<div class="ladder">' + ladder + '</div>' +
-      '<div class="prog"><div class="prog-labels"><span>' + (band.min == null ? '' : band.min + ' ' + esc(band.label)) + '</span><span class="goal">' + (next ? next.min + ' ' + esc(next.label) : '') + '</span></div>' +
-      '<div class="track"><div class="fill" style="width:' + pct + '%;background:' + band.color + '"></div></div><div class="prog-hint" style="color:' + band.ink + '">' + hint + '</div></div>' +
+      (chip ? '<div class="priv-chip">' + chip + '</div>' : '') +
+      '<div class="prog-hint">' + hint + '</div></div>' + gaugeHtml(band, fraction, fromGauge) + '</div>' +
+      weekStripHtml(now) + monthCalHtml(now) +
       '<div class="card star-card"><div class="stars">' + starIcons + '</div><div class="star-meta"><b>星星 ' + stars + ' / ' + settings.starCost + '</b><span>' + (need === 0 ? '可以換禮物了' : '再集 ' + need + ' 顆可換' + esc(settings.giftLabel)) + '</span></div>' +
       (stars >= settings.starCost ? '<button class="redeem" data-redeem="1">兌換</button>' : '') + '</div></div>' +
       '<div class="home-secondary"><div class="card today-card"><div><div class="tl">今天淨變化</div><div class="ts">已記錄 ' + today.count + ' 筆</div></div><div><div class="net ' + (today.net >= 0 ? 'up' : 'dn') + '">' + signed(today.net) + '</div><div class="cap-mini">已扣 ' + today.deducted + ' / −' + settings.dailyCap + '</div></div></div>' +
@@ -160,6 +186,22 @@
       '<div class="recent-head">最近紀錄 <button data-nav="log">全部</button></div><div class="card">' + (recent.length ? recent.map(entryHtml).join('') : '<div class="entry"><div class="ename">尚無紀錄</div></div>') + '</div></div></div>';
   }
 
+  function gaugeHtml(current, fraction, from) {
+    var bands = L.sortedBands(settings).slice().reverse();
+    var segs = bands.map(function (b) {
+      var on = current && b.id === current.id ? ' on' : '';
+      var bg = b.id === 'gold' ? '' : ' style="background:' + b.color + '"';
+      return '<i class="gseg gseg-' + b.id + on + '"' + bg + '></i>';
+    }).join('');
+    var labels = bands.map(function (b) {
+      var on = current && b.id === current.id ? ' on' : '';
+      var mark = b.min == null ? '其餘' : String(b.min);
+      return '<span class="glab' + on + '"><b>' + b.emoji + ' ' + esc(b.label) + '</b><i>' + mark + '</i></span>';
+    }).join('');
+    var pct = Math.round(fraction * 1000) / 10;
+    var fromPct = Math.round((from || 0) * 1000) / 10;
+    return '<div class="gauge" role="img" aria-label="分數階梯，由下往上是灰到金"><div class="gauge-tube"><div class="gauge-segs">' + segs + '</div><div class="gauge-fill" style="height:' + fromPct + '%" data-gauge="' + pct + '"></div></div><div class="gauge-labels">' + labels + '</div></div>';
+  }
   function bandRange(b) {
     var bands = L.sortedBands(settings);
     var idx = bands.findIndex(function (x) { return x.id === b.id; });
@@ -248,21 +290,107 @@
     var freq = topItems(start, L.weekEndMs(now));
     var settlements = state.events.filter(function (e) { return e.type === 'settle' && !e.deleted; }).sort(function (a, b) { return a.weekId < b.weekId ? 1 : -1; });
     var month = monthCalendar(now);
+    var span = overviewSpan(now);
+    var rare = rareCard(span.start, span.end);
     return '<div class="nav"><h2>總覽</h2><div class="seg"><button data-ov="week" class="' + (overview === 'week' ? 'on' : '') + '">本週</button><button data-ov="month" class="' + (overview === 'month' ? 'on' : '') + '">本月</button></div></div>' +
       (overview === 'week'
         ? weekChart(days, pts) + '<div class="stats"><div class="stat"><div class="lb">本週加分</div><div class="vl up">+' + gained + '</div></div><div class="stat"><div class="lb">本週扣分</div><div class="vl dn">' + lost + '</div></div><div class="stat"><div class="lb">淨變化</div><div class="vl">' + signed(gained + lost) + '</div></div></div>' +
           '<div class="card" style="padding:12px"><b>好習慣前三</b><div>' + (freq.good.join('') || '<p class="muted">尚無</p>') + '</div><b>需要改進</b><div>' + (freq.bad.join('') || '<p class="muted">尚無</p>') + '</div></div>' +
+          rare +
           '<h3>分類統計</h3><div class="bars">' + (cats || '<p class="muted">尚無</p>') + '</div>' + settlementCards(settlements)
-        : '<h3>' + L.taipeiParts(now).month + ' 月</h3><div class="cal"><i>日</i><i>一</i><i>二</i><i>三</i><i>四</i><i>五</i><i>六</i>' + month + '</div>' + settlementCards(settlements));
+        : '<h3>' + L.taipeiParts(now).month + ' 月</h3><div class="cal"><i>日</i><i>一</i><i>二</i><i>三</i><i>四</i><i>五</i><i>六</i>' + month + '</div>' + rare + settlementCards(settlements));
+  }
+  function overviewSpan(now) {
+    if (overview !== 'month') return { start: L.weekStartMs(now), end: L.weekEndMs(now) };
+    var p = L.taipeiParts(now);
+    var month = (p.month < 10 ? '0' : '') + p.month;
+    var start = Date.parse(p.year + '-' + month + '-01T00:00:00+08:00');
+    var nextYear = p.month === 12 ? p.year + 1 : p.year;
+    var nextMonth = p.month === 12 ? 1 : p.month + 1;
+    var end = Date.parse(nextYear + '-' + (nextMonth < 10 ? '0' : '') + nextMonth + '-01T00:00:00+08:00');
+    return { start: start, end: end };
+  }
+  function rareCard(start, end) {
+    var rows = L.rareGoodHabits(state.events, settings, start, end, 5);
+    if (!rows.length) return '<div class="card rare-card"><b>最少出現的好習慣 Top 5</b><p class="muted">項目庫裡還沒有加分項目。</p></div>';
+    return '<div class="card rare-card"><b>最少出現的好習慣 Top 5</b>' + rows.map(function (r) {
+      return '<div class="srow rare-row"><span><b>' + esc(r.name) + '</b><div class="muted">' + esc(r.category) + ' · +' + r.points + '</div></span><b>' + r.count + ' 次</b></div>';
+    }).join('') + '</div>';
   }
   function endOfDayScore(ymd) {
-    var ms = Date.parse(ymd + 'T23:00:00+08:00');
-    var start = L.weekStartMs(ms);
-    var end = Date.parse(ymd + 'T23:59:59+08:00') + 1000;
-    var list = L.scoreEventsInRange(state.events, start, end);
-    var sum = 0;
-    list.forEach(function (e) { sum += +e.points || 0; });
-    return (+settings.startScore || 0) + sum;
+    return L.endOfDayScore(state.events, settings, ymd);
+  }
+  function weekStripHtml(now) {
+    var today = L.dayKey(now);
+    return '<div class="week-strip" aria-label="本週">' + L.weekDates(now).map(function (ymd) {
+      return dayCellHtml(ymd, today, true);
+    }).join('') + '</div>';
+  }
+  function monthCalHtml(now) {
+    if (!calOpen) return '<button type="button" class="cal-toggle" data-cal-toggle="1">展開本月日曆</button>';
+    var today = L.dayKey(now);
+    var key = calMonth || today.slice(0, 7);
+    var year = +key.slice(0, 4);
+    var month = +key.slice(5, 7);
+    var first = key + '-01';
+    var firstParts = L.taipeiParts(Date.parse(first + 'T12:00:00+08:00'));
+    var lead = firstParts.weekday === 0 ? 6 : firstParts.weekday - 1;
+    var cells = '';
+    for (var i = 0; i < lead; i++) cells += '<i></i>';
+    for (var day = 1; day <= 31; day++) {
+      var ymd = key + '-' + (day < 10 ? '0' : '') + day;
+      var ms = Date.parse(ymd + 'T12:00:00+08:00');
+      if (L.taipeiParts(ms).month !== month) break;
+      cells += dayCellHtml(ymd, today, false);
+    }
+    var weekNo = taipeiWeekNumber(Date.parse(first + 'T12:00:00+08:00'));
+    var todayLine = '';
+    var tp = L.taipeiParts(now);
+    if (tp.year === year && tp.month === month) todayLine = '<div class="muted">今天是本月第 ' + tp.day + ' 天</div>';
+    return '<div class="month-wrap"><div class="cal-nav"><button type="button" data-cal-move="-1" aria-label="上個月">‹</button><div><b>' +
+      year + '年' + month + '月 · 第' + weekNo + '週</b>' + todayLine + '</div><button type="button" data-cal-move="1" aria-label="下個月">›</button></div>' +
+      '<div class="home-cal"><i>一</i><i>二</i><i>三</i><i>四</i><i>五</i><i>六</i><i>日</i>' + cells + '</div>' +
+      '<button type="button" class="cal-toggle" data-cal-toggle="1">收合日曆</button></div>';
+  }
+  function dayCellHtml(ymd, today, withWeekday) {
+    var future = ymd > today;
+    var p = L.taipeiParts(Date.parse(ymd + 'T12:00:00+08:00'));
+    var net = future ? null : L.dayNet(state.events, ymd);
+    var score = future ? null : L.endOfDayScore(state.events, settings, ymd);
+    var band = score == null ? null : L.bandFor(score, settings);
+    var cls = 'day-cell' + (ymd === today ? ' today' : '') + (future ? ' future' : '');
+    var style = (!future && band) ? 'background:' + band.bg + ';color:' + band.ink : '';
+    var wd = withWeekday ? '<span class="dwd">' + '日一二三四五六'[p.weekday] + '</span>' : '';
+    var netHtml = future ? '<span class="dnet"> </span>' : '<span class="dnet">' + signed(net) + '</span>';
+    return '<button type="button" class="' + cls + '" data-day="' + ymd + '" style="' + style + '">' + wd + '<span class="dnum">' + p.day + '</span>' + netHtml + '</button>';
+  }
+  function taipeiWeekNumber(ms) {
+    var year = L.taipeiParts(ms).year;
+    var firstWeek = L.weekStartMs(Date.parse(year + '-01-01T12:00:00+08:00'));
+    var thisWeek = L.weekStartMs(ms);
+    var n = Math.round((thisWeek - firstWeek) / (7 * 86400000)) + 1;
+    return n < 1 ? 1 : n;
+  }
+  function shiftMonthKey(key, delta) {
+    var y = +key.slice(0, 4);
+    var m = +key.slice(5, 7) + delta;
+    while (m < 1) { m += 12; y -= 1; }
+    while (m > 12) { m -= 12; y += 1; }
+    return y + '-' + (m < 10 ? '0' : '') + m;
+  }
+  function openDay(ymd) {
+    var today = L.dayKey(Date.now());
+    var future = ymd > today;
+    var rows = state.events.filter(function (e) {
+      return !e.deleted && (!e.type || e.type === 'score') && L.dayKey(Date.parse(e.ts)) === ymd;
+    }).sort(function (a, b) { return Date.parse(a.ts) - Date.parse(b.ts); });
+    var net = future ? 0 : L.dayNet(state.events, ymd);
+    var score = future ? null : L.endOfDayScore(state.events, settings, ymd);
+    var band = score == null ? null : L.bandFor(score, settings);
+    var summary = future ? '這天還沒到。' : ('當天 ' + signed(net) + ' · 收在 ' + score + ' 分' + (band ? ' ' + band.emoji + ' ' + esc(band.name) : ''));
+    var list = rows.length ? '<div class="card">' + rows.map(entryHtml).join('') + '</div><p class="muted">點一筆可修改（需要家長 PIN）。</p>' : '<p class="muted">' + (future ? '這天還沒到。' : '這天沒有紀錄。') + '</p>';
+    modal = { html: '<div class="sheet"><h3>' + esc(fmtDay(ymd)) + '</h3><p>' + summary + '</p>' + list + '<button type="button" class="confirm" data-close="1">關閉</button></div>' };
+    render();
   }
   function weekChart(days, pts) {
     var min = Math.min.apply(null, pts.concat([900]));
@@ -338,10 +466,10 @@
       return '<div class="srow"><span>' + b.emoji + ' ' + esc(b.name) + '</span><input data-band-min="' + i + '" inputmode="numeric" value="' + (b.min == null ? '' : b.min) + '" style="width:88px"><input data-band-stars="' + i + '" inputmode="numeric" value="' + (b.stars || 0) + '" style="width:64px"></div>';
     }).join('');
     var privs = settings.privileges.map(function (p, i) {
-      return '<div class="srow"><span>' + esc(p) + '</span><button data-priv-del="' + i + '">刪</button></div>';
+      return '<div class="srow priv-row"><span class="lib-main">' + esc(p) + '</span><span class="danger-wrap"><button type="button" class="danger-btn" data-priv-del="' + i + '">刪除</button></span></div>';
     }).join('');
     var libs = settings.items.map(function (it, i) {
-      return '<div class="srow lib-item"><button data-item-move="' + i + '" data-dir="-1">↑</button><button data-item-move="' + i + '" data-dir="1">↓</button><span style="flex:1">' + esc(it.category) + ' · ' + esc(it.name) + '</span><b class="' + (it.points < 0 ? 'dn' : 'up') + '">' + signed(it.points) + '</b><button data-item-del="' + i + '">刪</button></div>';
+      return '<div class="srow lib-item"><button type="button" class="icon-btn" data-item-move="' + i + '" data-dir="-1" aria-label="上移">↑</button><button type="button" class="icon-btn" data-item-move="' + i + '" data-dir="1" aria-label="下移">↓</button><span class="lib-main">' + esc(it.category) + ' · ' + esc(it.name) + '</span><button type="button" class="pts-btn ' + (it.points < 0 ? 'dn' : 'up') + '" data-edit-pts="' + i + '">' + signed(it.points) + '</button><span class="danger-wrap"><button type="button" class="danger-btn" data-item-del="' + i + '">刪除</button></span></div>';
     }).join('');
     return '<div class="settings"><div class="nav"><h2>設定</h2></div>' +
       field('首頁標題', '<input id="setTitle" value="' + esc(settings.title) + '">') +
@@ -357,9 +485,10 @@
       '<div class="card custom"><input id="libName" placeholder="新項目"><input id="libPts" inputmode="numeric" placeholder="分數，扣分請加負號"><select id="libCat">' + ['學習', '作息', '衛生習慣', '品格'].map(function (c) { return '<option>' + c + '</option>'; }).join('') + '</select><button class="confirm" data-add-item="1" style="height:44px">加入項目</button></div>' +
       field('家長 PIN（4 位）', '<input id="setPin" inputmode="numeric" maxlength="4" value="' + esc(settings.pin) + '" placeholder="修改或刪除紀錄時要用">') +
       '<h3>兩支手機同步</h3>' +
-      field('Apps Script 網址', '<input id="setUrl" value="' + esc(settings.syncUrl) + '" placeholder="https://script.google.com/macros/s/.../exec">') +
-      field('同步密語', '<input id="setToken" value="' + esc(settings.syncToken) + '">') +
-      '<button class="confirm" data-sync="1">立即同步</button>' +
+      syncStatusBlock() +
+      field('Apps Script 網址', '<input id="setUrl" value="' + esc(settings.syncUrl) + '" placeholder="https://script.google.com/macros/s/.../exec" autocomplete="off">') +
+      field('同步密語', '<input id="setToken" value="' + esc(settings.syncToken) + '" autocomplete="off">') +
+      '<button type="button" class="confirm" data-sync="1">立即同步</button>' +
       '<div class="cta-row"><button class="cta plus" data-export="json">匯出 JSON</button><button class="cta minus" data-export="csv">匯出 CSV</button></div>' +
       '<label class="confirm" style="display:flex;align-items:center;justify-content:center">匯入 JSON<input id="importFile" type="file" accept="application/json" hidden></label></div>';
   }
@@ -387,7 +516,7 @@
   }
 
   document.body.addEventListener('click', function (ev) {
-    var t = ev.target.closest('[data-nav],[data-go-add],[data-sign],[data-cat],[data-pick],[data-confirm-add],[data-rec],[data-edit-title],[data-sync],[data-redeem],[data-event],[data-quick],[data-ov],[data-export],[data-add-priv],[data-add-item],[data-item-del],[data-item-move],[data-priv-del],[data-pin-ok],[data-close],[data-do-delete],[data-do-save-edit]');
+    var t = ev.target.closest('[data-nav],[data-go-add],[data-sign],[data-cat],[data-pick],[data-confirm-add],[data-rec],[data-edit-title],[data-sync],[data-redeem],[data-event],[data-quick],[data-ov],[data-export],[data-add-priv],[data-add-item],[data-item-del],[data-item-move],[data-priv-del],[data-pin-ok],[data-close],[data-do-delete],[data-do-save-edit],[data-day],[data-cal-toggle],[data-cal-move],[data-edit-pts],[data-step],[data-save-pts],[data-confirm-del]');
     if (!t) return;
     if (t.dataset.nav) { screen = t.dataset.nav; render(); return; }
     if (t.dataset.goAdd) { addSign = +t.dataset.goAdd; screen = 'add'; render(); return; }
@@ -396,7 +525,10 @@
     if (t.dataset.pick) { pickedId = t.dataset.pick; render(); return; }
     if (t.dataset.rec) { localStorage.setItem(REC_KEY, t.dataset.rec); render(); return; }
     if (t.dataset.editTitle) { startTitleEdit(); return; }
-    if (t.dataset.sync) { syncNow(true); return; }
+    if (t.dataset.sync) { manualSync(); return; }
+    if (t.dataset.calToggle) { calOpen = !calOpen; if (calOpen && !calMonth) calMonth = L.dayKey(Date.now()).slice(0, 7); render(); return; }
+    if (t.dataset.calMove) { var base = calMonth || L.dayKey(Date.now()).slice(0, 7); calMonth = shiftMonthKey(base, +t.dataset.calMove); calOpen = true; render(); return; }
+    if (t.dataset.day) { openDay(t.dataset.day); return; }
     if (t.dataset.redeem) { redeem(); return; }
     if (t.dataset.quick) { quickAdd(t.dataset.quick); return; }
     if (t.dataset.confirmAdd) { confirmAdd(); return; }
@@ -405,13 +537,41 @@
     if (t.dataset.export) { exportFile(t.dataset.export); return; }
     if (t.dataset.addPriv) { addPriv(); return; }
     if (t.dataset.addItem) { addLibItem(); return; }
-    if (t.dataset.itemDel) { settings.items.splice(+t.dataset.itemDel, 1); touchSettings(); saveLocal(); render(); syncNow(); return; }
+    if (t.dataset.itemDel) { confirmRemove('項目', settings.items[+t.dataset.itemDel], +t.dataset.itemDel, 'items'); return; }
     if (t.dataset.itemMove) { moveItem(+t.dataset.itemMove, +t.dataset.dir); return; }
-    if (t.dataset.privDel) { settings.privileges.splice(+t.dataset.privDel, 1); touchSettings(); saveLocal(); render(); syncNow(); return; }
+    if (t.dataset.privDel) { confirmRemove('特權', { name: settings.privileges[+t.dataset.privDel] }, +t.dataset.privDel, 'privileges'); return; }
+    if (t.dataset.editPts != null) { openPoints(+t.dataset.editPts); return; }
+    if (t.dataset.step) { if (stepRepeating) { stepRepeating = false; return; } nudgePoints(+t.dataset.step); return; }
+    if (t.dataset.savePts) { savePoints(); return; }
+    if (t.dataset.confirmDel) { runConfirmDelete(); return; }
     if (t.dataset.close) { modal = null; render(); return; }
     if (t.dataset.pinOk) { submitPin(); return; }
     if (t.dataset.doDelete) { doDelete(); return; }
     if (t.dataset.doSaveEdit) { doSaveEdit(); return; }
+  });
+  document.body.addEventListener('pointerup', function (ev) {
+    stopStepHold();
+    if (!ev.target.closest('[data-sync]')) return;
+    ev.preventDefault();
+    manualSync();
+  });
+  document.body.addEventListener('pointercancel', stopStepHold);
+  document.body.addEventListener('pointerdown', function (ev) {
+    var btn = ev.target.closest('[data-step]');
+    if (!btn) return;
+    var delta = +btn.dataset.step;
+    stopStepHold();
+    stepHold = setTimeout(function () {
+      stepRepeating = true;
+      stepHold = setInterval(function () { nudgePoints(delta); }, 130);
+    }, 420);
+  });
+  document.body.addEventListener('input', function (ev) {
+    var t = ev.target;
+    if (t.id !== 'setUrl' && t.id !== 'setToken') return;
+    settings[t.id === 'setUrl' ? 'syncUrl' : 'syncToken'] = t.value.trim();
+    touchSettings();
+    saveLocal();
   });
   document.body.addEventListener('change', function (ev) {
     var t = ev.target;
@@ -422,8 +582,7 @@
     if (t.id === 'setStars') return setNumSetting('starCost', Math.max(1, +t.value || 8));
     if (t.id === 'setGift') return setTextSetting('giftLabel', t.value);
     if (t.id === 'setPin') return setTextSetting('pin', t.value.replace(/\D/g, '').slice(0, 4));
-    if (t.id === 'setUrl') return setTextSetting('syncUrl', t.value.trim());
-    if (t.id === 'setToken') return setTextSetting('syncToken', t.value.trim());
+    if (t.id === 'setUrl' || t.id === 'setToken') return;
     if (t.dataset.bandMin != null) { settings.bands[+t.dataset.bandMin].min = t.value === '' ? null : +t.value; touchSettings(); saveLocal(); syncNow(); return; }
     if (t.dataset.bandStars != null) { settings.bands[+t.dataset.bandStars].stars = +t.value || 0; touchSettings(); saveLocal(); syncNow(); return; }
     if (t.dataset.privFor) {
@@ -550,6 +709,63 @@
     render();
     syncNow();
   }
+  var stepHold = null;
+  var stepRepeating = false;
+  function stopStepHold() {
+    if (stepHold) { clearTimeout(stepHold); clearInterval(stepHold); stepHold = null; }
+  }
+  function openPoints(index) {
+    var it = settings.items[index];
+    if (!it) return;
+    modal = { kind: 'points', index: index, html: pointsSheet(it, it.points) };
+    render();
+  }
+  function pointsSheet(it, points) {
+    var kind = points > 0 ? '加分' : points < 0 ? '扣分' : '分數不能是 0';
+    return '<div class="sheet"><h3>' + esc(it.name) + '</h3><p id="ptsKind">' + kind + '</p><div class="stepper"><button type="button" class="step-btn" data-step="-5">−5</button><button type="button" class="step-btn" data-step="-1">−</button><input id="ptsInput" inputmode="numeric" value="' + points + '"><button type="button" class="step-btn" data-step="1">＋</button><button type="button" class="step-btn" data-step="5">＋5</button></div><div class="cta-row"><button type="button" class="cta" data-close="1">取消</button><button type="button" class="cta plus" data-save-pts="1">儲存</button></div></div>';
+  }
+  function nudgePoints(delta) {
+    var input = document.getElementById('ptsInput');
+    if (!input) return;
+    var next = Math.round(+input.value || 0) + delta;
+    input.value = String(next);
+    var kind = document.getElementById('ptsKind');
+    if (kind) kind.textContent = next > 0 ? '加分' : next < 0 ? '扣分' : '分數不能是 0';
+  }
+  function savePoints() {
+    if (!modal || modal.kind !== 'points') return;
+    var input = document.getElementById('ptsInput');
+    var next = Math.round(+(input && input.value) || 0);
+    if (!next) { toast('分數不能是 0'); return; }
+    var it = settings.items[modal.index];
+    if (!it) return;
+    it.points = next;
+    modal = null;
+    touchSettings();
+    saveLocal();
+    render();
+    syncNow();
+  }
+  function confirmRemove(kind, item, index, listName) {
+    var label = item && item.name ? item.name : '';
+    modal = {
+      kind: 'delete',
+      html: '<div class="sheet"><h3>確定刪除？</h3><p>' + esc(kind + '「' + label + '」會從清單拿掉。') + '</p><div class="cta-row"><button type="button" class="cta" data-close="1">取消</button><button type="button" class="danger-btn" data-confirm-del="1">刪除</button></div></div>',
+      run: function () {
+        settings[listName].splice(index, 1);
+        touchSettings();
+        saveLocal();
+        render();
+        syncNow();
+      }
+    };
+    render();
+  }
+  function runConfirmDelete() {
+    var run = modal && modal.run;
+    modal = null;
+    if (run) run();
+  }
   function moveItem(index, dir) {
     var j = index + dir;
     if (j < 0 || j >= settings.items.length) return;
@@ -607,23 +823,129 @@
     reader.readAsText(file);
   }
 
+  function saveSyncMeta() {
+    localStorage.setItem('scoreboard.syncMeta', JSON.stringify({ state: syncState, error: syncError, at: syncAt }));
+  }
+  function fmtStamp(iso) {
+    var ms = Date.parse(iso);
+    if (!ms) return '';
+    var p = L.taipeiParts(ms);
+    return p.month + '月' + p.day + '日 ' + (p.hour < 10 ? '0' : '') + p.hour + ':' + (p.minute < 10 ? '0' : '') + p.minute;
+  }
+  function syncStatusBlock() {
+    var when = syncAt ? '<div class="muted">上次同步 ' + esc(fmtStamp(syncAt)) + '</div>' : '<div class="muted">還沒同步過</div>';
+    var err = syncError ? '<div class="sync-err">' + esc(syncError) + '</div>' : '';
+    return '<div class="sync-panel" id="syncPanel"><b>' + syncLabel() + '</b>' + when + err + '</div>';
+  }
+  function paintSyncStatus() {
+    var el = document.getElementById('syncPanel');
+    if (el) {
+      var holder = document.createElement('div');
+      holder.innerHTML = syncStatusBlock();
+      el.replaceWith(holder.firstChild);
+    }
+    var pill = document.querySelector('.sync-pill');
+    if (pill) {
+      pill.className = 'sync-pill' + ((syncState === 'ok' || syncState === 'unset') ? '' : ' warn');
+      var dot = pill.querySelector('.sync-dot');
+      pill.textContent = '';
+      var mark = document.createElement('i');
+      mark.className = 'sync-dot';
+      pill.appendChild(mark);
+      pill.appendChild(document.createTextNode(syncLabel()));
+      if (dot) {}
+    }
+  }
+  function readSyncFields() {
+    var urlEl = document.getElementById('setUrl');
+    var tokenEl = document.getElementById('setToken');
+    if (!urlEl && !tokenEl) return;
+    if (urlEl) settings.syncUrl = urlEl.value.trim();
+    if (tokenEl) settings.syncToken = tokenEl.value.trim();
+    touchSettings();
+    saveLocal();
+  }
+  function execUrlProblem(url) {
+    if (!url) return '';
+    var path = String(url).split('#')[0].split('?')[0];
+    if (!/\/exec\/?$/.test(path)) return '網址要用 /exec 結尾，存取權要選「任何人」';
+    return '';
+  }
+  function parseSyncBody(text) {
+    var data = null;
+    try { data = JSON.parse(text); } catch (e) {}
+    if (!data || typeof data !== 'object' || Array.isArray(data)) {
+      throw new Error('網址要用 /exec 結尾，存取權要選「任何人」');
+    }
+    if (data.ok === false) throw new Error(data.error || '同步失敗');
+    return data;
+  }
+  function friendlySyncError(err) {
+    var msg = (err && err.message) || '';
+    if (!navigator.onLine || msg === 'Failed to fetch' || msg === 'Load failed' || msg === 'NetworkError when attempting to fetch resource.') {
+      return '網址不對或沒有網路';
+    }
+    return msg || '網址不對或沒有網路';
+  }
+  function manualSync() {
+    var now = Date.now();
+    if (now - lastSyncTap < 700) return;
+    lastSyncTap = now;
+    syncNow(true);
+  }
+  var syncGen = 0;
   function syncNow(manual) {
-    if (!settings.syncUrl || !settings.syncToken) { syncState = 'unset'; if (manual) toast('請先在設定貼上同步網址和密語'); return; }
+    if (manual) readSyncFields();
+    var urlWarn = execUrlProblem(settings.syncUrl);
+    if (!settings.syncUrl || !settings.syncToken) {
+      syncState = 'unset';
+      syncError = '';
+      saveSyncMeta();
+      paintSyncStatus();
+      if (manual) toast(urlWarn || '請先在設定貼上同步網址和密語', 4500);
+      return;
+    }
+    if (urlWarn) {
+      syncState = 'error';
+      syncError = urlWarn;
+      saveSyncMeta();
+      paintSyncStatus();
+      if (manual) toast('同步失敗：' + urlWarn, 4500);
+      return;
+    }
     syncState = 'syncing';
+    syncError = '';
+    saveSyncMeta();
+    paintSyncStatus();
+    if (manual) toast('同步中…', 4500);
+    var gen = ++syncGen;
     var payload = JSON.stringify({ token: settings.syncToken, events: state.events, settings: settings });
     fetch(settings.syncUrl, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: payload })
-      .then(function (r) { return r.json(); })
-      .then(function (data) {
-        if (!data || data.ok === false) throw new Error((data && data.error) || 'sync');
+      .then(function (r) { return r.text(); })
+      .then(function (text) {
+        if (gen !== syncGen) return;
+        var data = parseSyncBody(text);
         if (data.events) state.events = L.mergeEvents(state.events, data.events);
         if (data.settings) settings = state.settings = L.mergeSettings(settings, data.settings);
         var extra = L.ensureSettlements(state.events, settings, Date.now());
         if (extra.length) state.events = state.events.concat(extra);
         saveLocal();
         syncState = 'ok';
+        syncError = '';
+        syncAt = nowIso();
+        saveSyncMeta();
         render();
+        if (manual) toast('同步成功', 4500);
       })
-      .catch(function () { syncState = navigator.onLine ? 'error' : 'offline'; render(); if (manual) toast('現在同步不了，已先存在這台手機'); });
+      .catch(function (err) {
+        if (gen !== syncGen) return;
+        var msg = friendlySyncError(err);
+        syncState = navigator.onLine ? 'error' : 'offline';
+        syncError = msg;
+        saveSyncMeta();
+        render();
+        if (manual) toast('同步失敗：' + msg, 4500);
+      });
   }
   window.addEventListener('online', function () { syncNow(); });
   window.addEventListener('resize', noteLayout);

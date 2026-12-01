@@ -1,4 +1,4 @@
-const CACHE = 'scoreboard-v1';
+const CACHE = 'scoreboard-v2';
 const ASSETS = [
   './',
   './index.html',

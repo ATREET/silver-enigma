@@ -74,6 +74,77 @@ test('settlement awards stars once and redeem spends 8', function () {
   assert.strictEqual(L.starBalance(withRedeem, 8), -6);
 });
 
+test('each day keeps a net and an end-of-day band, resetting on Monday', function () {
+  var s = L.defaultSettings();
+  var events = [
+    { id: 'mon', type: 'score', ts: '2026-11-23T08:00:00+08:00', points: 40, deleted: false },
+    { id: 'late', type: 'score', ts: '2026-11-23T23:50:00+08:00', points: 1, deleted: false },
+    { id: 'tue', type: 'score', ts: '2026-11-24T00:10:00+08:00', points: -15, deleted: false },
+    { id: 'gone', type: 'score', ts: '2026-11-24T22:00:00+08:00', points: -100, deleted: true },
+    { id: 'settle', type: 'settle', ts: '2026-11-24T23:00:00+08:00', points: 999, stars: 2, deleted: false },
+    { id: 'thu', type: 'score', ts: '2026-11-26T10:00:00+08:00', points: 180, deleted: false },
+    { id: 'next', type: 'score', ts: '2026-11-30T09:00:00+08:00', points: 5, deleted: false }
+  ];
+  assert.strictEqual(L.dayNet(events, '2026-11-23'), 41);
+  assert.strictEqual(L.dayNet(events, '2026-11-24'), -15);
+  assert.strictEqual(L.dayNet(events, '2026-11-25'), 0);
+  assert.strictEqual(L.endOfDayScore(events, s, '2026-11-23'), 1041);
+  assert.strictEqual(L.bandFor(L.endOfDayScore(events, s, '2026-11-23'), s).id, 'blue');
+  assert.strictEqual(L.endOfDayScore(events, s, '2026-11-24'), 1026);
+  assert.strictEqual(L.endOfDayScore(events, s, '2026-11-25'), 1026);
+  assert.strictEqual(L.endOfDayScore(events, s, '2026-11-26'), 1206);
+  assert.strictEqual(L.bandFor(L.endOfDayScore(events, s, '2026-11-26'), s).id, 'gold');
+  assert.strictEqual(L.endOfDayScore(events, s, '2026-11-29'), 1206);
+  assert.strictEqual(L.endOfDayScore(events, s, '2026-11-30'), 1005);
+  assert.strictEqual(L.bandFor(L.endOfDayScore(events, s, '2026-11-30'), s).id, 'blue');
+  assert.deepStrictEqual(L.weekDates(thu), [
+    '2026-11-23', '2026-11-24', '2026-11-25', '2026-11-26', '2026-11-27', '2026-11-28', '2026-11-29'
+  ]);
+});
+
+test('gauge rises from grey at the bottom to gold at the top', function () {
+  var s = L.defaultSettings();
+  assert.ok(Math.abs(L.gaugeFraction(800, s) - 0) < 1e-9);
+  assert.ok(Math.abs(L.gaugeFraction(850, s) - 0.1) < 1e-9);
+  assert.ok(Math.abs(L.gaugeFraction(900, s) - 0.2) < 1e-9);
+  assert.ok(Math.abs(L.gaugeFraction(1000, s) - 0.4) < 1e-9);
+  assert.ok(Math.abs(L.gaugeFraction(1050, s) - 0.6) < 1e-9);
+  assert.ok(Math.abs(L.gaugeFraction(1150, s) - 0.8) < 1e-9);
+  assert.ok(Math.abs(L.gaugeFraction(1300, s) - 1) < 1e-9);
+  assert.ok(L.gaugeFraction(1100, s) > L.gaugeFraction(1020, s));
+});
+
+test('rarest good habits include zeros and break ties by points then library order', function () {
+  var items = [
+    { id: 'a', category: '學習', name: '甲', points: 3 },
+    { id: 'neg', category: '品格', name: '扣分項', points: -5 },
+    { id: 'b', category: '作息', name: '乙', points: 10 },
+    { id: 'c', category: '衛生習慣', name: '丙', points: 10 },
+    { id: 'd', category: '品格', name: '丁', points: 5 },
+    { id: 'e', category: '學習', name: '戊', points: 8 },
+    { id: 'f', category: '作息', name: '己', points: 1 }
+  ];
+  var start = Date.parse('2026-11-23T00:00:00+08:00');
+  var end = Date.parse('2026-11-30T00:00:00+08:00');
+  var events = [
+    { id: '1', type: 'score', itemId: 'a', points: 3, ts: '2026-11-24T08:00:00+08:00', deleted: false },
+    { id: '2', type: 'score', itemId: 'a', points: 3, ts: '2026-11-25T08:00:00+08:00', deleted: false },
+    { id: '3', type: 'score', itemId: 'e', points: 8, ts: '2026-11-26T08:00:00+08:00', deleted: false },
+    { id: '4', type: 'score', itemId: 'neg', points: -5, ts: '2026-11-26T09:00:00+08:00', deleted: false },
+    { id: '5', type: 'score', itemId: '', itemName: '臨時加分', points: 9, ts: '2026-11-26T10:00:00+08:00', deleted: false },
+    { id: '6', type: 'settle', itemId: 'b', points: 0, stars: 2, ts: '2026-11-29T23:59:00+08:00', deleted: false },
+    { id: '7', type: 'score', itemId: 'b', points: 10, ts: '2026-11-30T08:00:00+08:00', deleted: false },
+    { id: '8', type: 'score', itemId: 'd', points: -1, ts: '2026-11-27T08:00:00+08:00', deleted: false }
+  ];
+  var top = L.rareGoodHabits(events, { items: items }, start, end, 5);
+  assert.deepStrictEqual(top.map(function (r) { return r.id; }), ['b', 'c', 'd', 'f', 'e']);
+  assert.strictEqual(top[0].count, 0);
+  assert.strictEqual(top[0].points, 10);
+  assert.strictEqual(top[1].id, 'c');
+  assert.strictEqual(top[4].count, 1);
+  assert.ok(top.every(function (r) { return r.id !== 'neg' && r.id !== 'a'; }));
+});
+
 test('merge keeps newest event by uuid and newest settings', function () {
   var local = [{ id: '1', ts: '2026-11-26T01:00:00Z', updatedAt: '2026-11-26T01:00:00Z', points: 3, deleted: false }];
   var remote = [{ id: '1', ts: '2026-11-26T01:00:00Z', updatedAt: '2026-11-26T02:00:00Z', points: 3, deleted: true }, { id: '2', ts: '2026-11-26T03:00:00Z', points: 5, deleted: false }];
