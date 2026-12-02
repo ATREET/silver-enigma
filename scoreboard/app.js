@@ -147,13 +147,9 @@
     var modalEl = document.getElementById('modal');
     modalEl.hidden = !modal;
     modalEl.innerHTML = modal ? modal.html : '';
+    placeGauges(false);
     requestAnimationFrame(function () {
-      var fills = document.querySelectorAll('.gauge-fill, .gauge-marker');
-      for (var i = 0; i < fills.length; i++) {
-        var target = fills[i].getAttribute('data-gauge') + '%';
-        if (fills[i].classList.contains('gauge-marker')) fills[i].style.bottom = target;
-        else fills[i].style.height = target;
-      }
+      placeGauges(true);
       if (screen === 'home') beginHomeFx();
     });
   }
@@ -415,7 +411,24 @@
     var fromPct = Math.round((from || 0) * 1000) / 10;
     var ink = current ? current.ink : '#3F3A36';
     var bg = current ? current.color : '#3F3A36';
-    return '<div class="gauge" role="img" aria-label="分數階梯，由下往上是灰到金"><div class="gauge-scale"><div class="gauge-tube"><div class="gauge-segs">' + segs + '</div><div class="gauge-fill" style="height:' + fromPct + '%" data-gauge="' + pct + '"></div></div><div class="gauge-marker" style="bottom:' + fromPct + '%;color:' + ink + '" data-gauge="' + pct + '"><i class="gauge-arrow" style="border-right-color:' + bg + '"></i><b style="background:' + bg + '">' + score + '</b></div></div><div class="gauge-labels">' + labels + '</div></div>';
+    return '<div class="gauge" role="img" aria-label="分數階梯，由灰到金"><div class="gauge-scale"><div class="gauge-tube"><div class="gauge-segs">' + segs + '</div><div class="gauge-fill" data-from="' + fromPct + '" data-gauge="' + pct + '"></div></div><div class="gauge-marker" data-from="' + fromPct + '" data-gauge="' + pct + '" style="color:' + ink + '"><i class="gauge-arrow" style="border-right-color:' + bg + ';border-bottom-color:' + bg + '"></i><b style="background:' + bg + '">' + score + '</b></div></div><div class="gauge-labels">' + labels + '</div></div>';
+  }
+  function gaugeHorizontal() { return window.matchMedia('(max-width: 520px)').matches; }
+  function placeGauges(useTarget) {
+    var horizontal = gaugeHorizontal();
+    var gauges = document.querySelectorAll('.gauge');
+    for (var g = 0; g < gauges.length; g++) gauges[g].classList.toggle('is-horizontal', horizontal);
+    var nodes = document.querySelectorAll('.gauge-fill, .gauge-marker');
+    for (var i = 0; i < nodes.length; i++) {
+      var el = nodes[i];
+      var value = (useTarget ? el.getAttribute('data-gauge') : (el.getAttribute('data-from') || el.getAttribute('data-gauge'))) + '%';
+      var marker = el.classList.contains('gauge-marker');
+      if (horizontal) {
+        if (marker) { el.style.bottom = 'auto'; el.style.left = value; }
+        else { el.style.height = '100%'; el.style.width = value; }
+      } else if (marker) { el.style.left = ''; el.style.bottom = value; }
+      else { el.style.width = ''; el.style.height = value; }
+    }
   }
   function bandRange(b) {
     var bands = L.sortedBands(settings);
@@ -1512,6 +1525,7 @@
     var h = window.innerHeight;
     var mode = (w >= 1080 && w > h) ? 'pad-land' : (w >= 700 && h >= 700) ? 'pad-port' : 'phone';
     document.documentElement.setAttribute('data-layout', mode);
+    placeGauges(true);
   }
 
   noteLayout();

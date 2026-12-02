@@ -117,10 +117,18 @@ button { background: none; border: 0; padding: 0; cursor: pointer; }
 .rare-row b { font-size: 14px; }
 .score { font-size: 68px; font-weight: 700; letter-spacing: -2px; line-height: .95; font-variant-numeric: tabular-nums; max-width: 100%; }
 @media (max-width: 520px) {
-  .hero { flex-direction: column; align-items: stretch; gap: 10px; }
+  .hero { flex-direction: column; align-items: stretch; gap: 12px; }
   .hero-main, .score { width: 100%; }
   .score { position: relative; z-index: 3; }
-  .gauge { width: 100%; min-height: 160px; margin-top: 2px; }
+  .gauge.is-horizontal { width: 100%; min-height: 0; height: auto; flex-direction: column; margin-top: 4px; }
+  .gauge.is-horizontal .gauge-scale { width: 100%; height: 20px; }
+  .gauge.is-horizontal .gauge-tube { height: 20px; }
+  .gauge.is-horizontal .gauge-segs,
+  .gauge.is-horizontal .gauge-labels { flex-direction: row; }
+  .gauge.is-horizontal .gauge-labels { width: 100%; margin-top: 28px; justify-content: space-between; }
+  .gauge.is-horizontal .gauge-fill { top: 0; bottom: 0; right: auto; height: 100% !important; }
+  .gauge.is-horizontal .gauge-marker { top: calc(100% + 4px); bottom: auto !important; transform: translateX(-50%); flex-direction: column; align-items: center; }
+  .gauge.is-horizontal .gauge-arrow { border-top: 0; border-left: 6px solid transparent; border-right: 6px solid transparent; border-bottom-width: 7px; border-bottom-style: solid; }
 }
 .band-hero { display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 2px; }
 .band-emoji { font-size: 36px; line-height: 1; }
