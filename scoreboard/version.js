@@ -2,6 +2,14 @@
 (function (root) {
   var SCOREBOARD_RELEASES = [
     {
+      version: '1.8',
+      date: '2026-12-02',
+      notes: [
+        '手機上溫度計放在分數下方，分數保持大字、不被擋住',
+        '特權名稱和刪除按鈕維持同一列'
+      ]
+    },
+    {
       version: '1.7',
       date: '2026-12-02',
       notes: [
