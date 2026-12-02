@@ -26,6 +26,8 @@ test('bands and brighter gold threshold', function () {
   assert.ok(s.bands[0].color.toLowerCase() > '#d0');
   assert.strictEqual(s.title, '靖惟的本週表現');
   assert.strictEqual(s.childName, '靖惟');
+  assert.strictEqual(s.pin, '');
+  assert.strictEqual(L.initialPin, '0000');
   assert.strictEqual(s.starCost, 8);
   assert.strictEqual(s.dailyCap, 50);
   assert.strictEqual(s.items.length, 43);

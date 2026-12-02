@@ -1105,7 +1105,11 @@
     render();
   }
   function openSetPin() {
-    modal = { kind: 'pin', mode: 'set', pin: '', html: pinSheet('設定 4 位 PIN', '') };
+    if (!settings.pin) {
+      modal = { kind: 'pin', mode: 'set', pin: '', html: pinSheet('設定 4 位 PIN', '') };
+    } else {
+      modal = { kind: 'pin', mode: 'verify-old', pin: '', html: pinSheet('請輸入舊 PIN', '') };
+    }
     render();
   }
   function pressPinKey(key) {
@@ -1114,16 +1118,31 @@
     else if (key === 'ok') { finishPin(); return; }
     else if (modal.pin.length < 4 && /^[0-9]$/.test(key)) modal.pin += key;
     paintPin();
-    if (modal.pin.length === 4 && modal.mode === 'check') finishPin();
+    if (modal.pin.length === 4 && (modal.mode === 'check' || modal.mode === 'verify-old')) finishPin();
   }
   function finishPin() {
     var entered = modal && modal.pin || '';
+    if (modal && modal.mode === 'verify-old') {
+      if (entered.length !== 4) { toast('請輸入 4 位數字'); return; }
+      if (entered !== settings.pin && entered !== L.initialPin) {
+        toast('舊 PIN 不對，可改用初始密碼');
+        modal.pin = '';
+        paintPin();
+        return;
+      }
+      modal.mode = 'set';
+      modal.pin = '';
+      modal.html = pinSheet('設定新的 PIN', '');
+      render();
+      return;
+    }
     if (modal && modal.mode === 'set') {
       if (entered.length !== 4) { toast('請輸入 4 位數字'); return; }
       settings.pin = entered;
       touchSettings();
       saveLocal();
       modal = null;
+      toast('已更新家長 PIN');
       render();
       syncNow();
       return;

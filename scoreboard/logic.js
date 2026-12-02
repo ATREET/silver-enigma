@@ -3,6 +3,7 @@
   'use strict';
 
   var TZ = 'Asia/Taipei';
+  var INITIAL_PIN = '0000';
   var WEEKDAYS = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 };
 
   function defaultBands() {
@@ -401,7 +402,8 @@
     mergeSettings: mergeSettings,
     categoryTotals: categoryTotals,
     gaugeFraction: gaugeFraction,
-    rareGoodHabits: rareGoodHabits
+    rareGoodHabits: rareGoodHabits,
+    initialPin: INITIAL_PIN
   };
 
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
