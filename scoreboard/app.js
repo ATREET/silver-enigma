@@ -20,6 +20,8 @@
   var showOldVersions = false;
   var logPicking = false;
   var logSelected = {};
+  var libOpen = {};
+  try { libOpen = JSON.parse(localStorage.getItem('scoreboard.libOpen') || '{}') || {}; } catch (e1) { libOpen = {}; }
   var calMonth = '';
   var modal = null;
   var lastBandId = null;
@@ -767,9 +769,7 @@
     var privs = settings.privileges.map(function (p, i) {
       return '<div class="srow priv-row"><span class="lib-main">' + esc(p) + '</span><span class="danger-wrap"><button type="button" class="danger-btn" data-priv-del="' + i + '">刪除</button></span></div>';
     }).join('');
-    var libs = settings.items.map(function (it, i) {
-      return '<div class="srow lib-item"><button type="button" class="icon-btn" data-item-move="' + i + '" data-dir="-1" aria-label="上移">↑</button><button type="button" class="icon-btn" data-item-move="' + i + '" data-dir="1" aria-label="下移">↓</button><span class="lib-main">' + esc(it.category) + ' · ' + esc(it.name) + '</span><button type="button" class="pts-btn ' + (it.points < 0 ? 'dn' : 'up') + '" data-edit-pts="' + i + '">' + signed(it.points) + '</button><span class="danger-wrap"><button type="button" class="danger-btn" data-item-del="' + i + '">刪除</button></span></div>';
-    }).join('');
+    var libs = libLibraryHtml();
     return '<div class="settings"><div class="nav"><h2>設定</h2></div>' +
       field('首頁標題', '<input id="setTitle" value="' + esc(settings.title) + '">') +
       field('孩子名字', '<input id="setChild" value="' + esc(settings.childName) + '">') +
@@ -791,6 +791,37 @@
       '<div class="cta-row"><button class="cta plus" data-export="json">匯出 JSON</button><button class="cta minus" data-export="csv">匯出 CSV</button></div>' +
       '<label class="confirm" style="display:flex;align-items:center;justify-content:center">匯入 JSON<input id="importFile" type="file" accept="application/json" hidden></label>' +
       versionHtml() + '</div>';
+  }
+  function saveLibOpen() { localStorage.setItem('scoreboard.libOpen', JSON.stringify(libOpen)); }
+  function libRow(i) {
+    var it = settings.items[i];
+    return '<div class="srow lib-item"><button type="button" class="icon-btn" data-item-move="' + i + '" data-dir="-1" aria-label="上移">↑</button><button type="button" class="icon-btn" data-item-move="' + i + '" data-dir="1" aria-label="下移">↓</button><span class="lib-main">' + esc(it.category) + ' · ' + esc(it.name) + '</span><button type="button" class="pts-btn ' + (it.points < 0 ? 'dn' : 'up') + '" data-edit-pts="' + i + '">' + signed(it.points) + '</button><span class="danger-wrap"><button type="button" class="danger-btn" data-item-del="' + i + '">刪除</button></span></div>';
+  }
+  function libHead(key, name, count, sub) {
+    var open = !!libOpen[key];
+    return '<button type="button" class="lib-head' + (sub ? ' sub' : '') + (open ? ' open' : '') + '" data-lib-toggle="' + esc(key) + '"><span class="chev" aria-hidden="true">›</span><span class="lib-name">' + esc(name) + '</span><span class="count">' + count + '</span></button>';
+  }
+  function libLibraryHtml() {
+    var groups = [
+      { key: 'plus', name: '加分', rows: {}, order: [] },
+      { key: 'minus', name: '減分', rows: {}, order: [] }
+    ];
+    settings.items.forEach(function (it, i) {
+      var g = (+it.points || 0) < 0 ? groups[1] : groups[0];
+      var cat = it.category || '其他';
+      if (!g.rows[cat]) { g.rows[cat] = []; g.order.push(cat); }
+      g.rows[cat].push(i);
+    });
+    return groups.filter(function (g) { return g.order.length; }).map(function (g) {
+      var total = 0;
+      g.order.forEach(function (cat) { total += g.rows[cat].length; });
+      var body = g.order.map(function (cat) {
+        var key = g.key + '|' + cat;
+        var items = g.rows[cat].map(libRow).join('');
+        return '<div class="lib-sub">' + libHead(key, cat, g.rows[cat].length, true) + '<div class="lib-body"' + (libOpen[key] ? '' : ' hidden') + '>' + items + '</div></div>';
+      }).join('');
+      return '<div class="lib-sec">' + libHead(g.key, g.name, total, false) + '<div class="lib-body"' + (libOpen[g.key] ? '' : ' hidden') + '>' + body + '</div></div>';
+    }).join('');
   }
   function versionCard(row) {
     return '<article class="ver"><div class="ver-h"><b>v' + esc(row.version) + '</b><span>' + esc(row.date) + '</span></div><ul>' +
@@ -859,7 +890,7 @@
   document.body.addEventListener('click', function (ev) {
     if (Date.now() - swipeAt < 400 && ev.target.closest('.swipe-front')) return;
     if (!ev.target.closest('.swipe-row')) closeSwipes();
-    var t = ev.target.closest('[data-nav],[data-go-add],[data-sign],[data-cat],[data-pick],[data-confirm-add],[data-rec],[data-edit-title],[data-sync],[data-redeem],[data-event],[data-quick],[data-ov],[data-export],[data-add-priv],[data-add-item],[data-item-del],[data-item-move],[data-priv-del],[data-pin-ok],[data-close],[data-do-delete],[data-do-save-edit],[data-day],[data-cal-toggle],[data-cal-move],[data-edit-pts],[data-step],[data-save-pts],[data-confirm-del],[data-swipe-del],[data-ver-toggle],[data-pin-key],[data-open-pin],[data-log-pick],[data-log-check],[data-day-all],[data-log-delete]');
+    var t = ev.target.closest('[data-nav],[data-go-add],[data-sign],[data-cat],[data-pick],[data-confirm-add],[data-rec],[data-edit-title],[data-sync],[data-redeem],[data-event],[data-quick],[data-ov],[data-export],[data-add-priv],[data-add-item],[data-item-del],[data-item-move],[data-priv-del],[data-pin-ok],[data-close],[data-do-delete],[data-do-save-edit],[data-day],[data-cal-toggle],[data-cal-move],[data-edit-pts],[data-step],[data-save-pts],[data-confirm-del],[data-swipe-del],[data-ver-toggle],[data-pin-key],[data-open-pin],[data-log-pick],[data-log-check],[data-day-all],[data-log-delete],[data-lib-toggle]');
     if (!t) return;
     if (t.dataset.nav) { screen = t.dataset.nav; render(); return; }
     if (t.dataset.goAdd) { addSign = +t.dataset.goAdd; screen = 'add'; render(); return; }
@@ -899,6 +930,12 @@
     if (t.dataset.confirmDel) { runConfirmDelete(); return; }
     if (t.dataset.verToggle) { showOldVersions = !showOldVersions; render(); return; }
     if (t.dataset.openPin) { openSetPin(); return; }
+    if (t.dataset.libToggle != null) {
+      libOpen[t.dataset.libToggle] = !libOpen[t.dataset.libToggle];
+      saveLibOpen();
+      render();
+      return;
+    }
     if (t.dataset.pinKey != null) { pressPinKey(t.dataset.pinKey); return; }
     if (t.dataset.close) { modal = null; render(); return; }
     if (t.dataset.pinOk) { submitPin(); return; }
@@ -1138,7 +1175,12 @@
     var name = document.getElementById('libName').value.trim();
     var pts = +document.getElementById('libPts').value || 0;
     if (!name || !pts) { toast('請填名稱和分數'); return; }
-    settings.items.push({ id: uuid(), category: document.getElementById('libCat').value, name: name, points: pts });
+    var cat = document.getElementById('libCat').value;
+    settings.items.push({ id: uuid(), category: cat, name: name, points: pts });
+    var sign = pts < 0 ? 'minus' : 'plus';
+    libOpen[sign] = true;
+    libOpen[sign + '|' + cat] = true;
+    saveLibOpen();
     touchSettings();
     saveLocal();
     render();
