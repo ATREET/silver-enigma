@@ -115,7 +115,13 @@ button { background: none; border: 0; padding: 0; cursor: pointer; }
 .rare-card > b { display: block; margin-bottom: 6px; }
 .rare-row span { text-align: left; min-width: 0; }
 .rare-row b { font-size: 14px; }
-.score { font-size: 68px; font-weight: 700; letter-spacing: -2px; line-height: .95; font-variant-numeric: tabular-nums; }
+.score { font-size: 68px; font-weight: 700; letter-spacing: -2px; line-height: .95; font-variant-numeric: tabular-nums; max-width: 100%; }
+@media (max-width: 520px) {
+  .hero { flex-direction: column; align-items: stretch; }
+  .hero-main { width: 100%; }
+  .score { font-size: clamp(44px, 16vw, 64px); }
+  .gauge { width: 100%; min-height: 168px; }
+}
 .band-hero { display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 2px; }
 .band-emoji { font-size: 36px; line-height: 1; }
 .band-title { font-size: 24px; font-weight: 800; letter-spacing: .02em; }
@@ -260,6 +266,16 @@ button { background: none; border: 0; padding: 0; cursor: pointer; }
 .field { margin: 10px 0; }
 .field label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 4px; font-weight: 600; }
 .srow { display: flex; justify-content: space-between; gap: 8px; align-items: center; background: white; border-radius: 12px; padding: 10px 12px; margin: 6px 0; }
+.lib-sec, .lib-sub { margin: 8px 0; }
+.lib-head { width: 100%; min-height: 48px; display: flex; align-items: center; gap: 8px; background: white; border-radius: 14px; padding: 8px 12px; font-weight: 800; text-align: left; }
+.lib-head.sub { background: #F7F3EE; }
+.lib-head .lib-name { flex: 1; }
+.lib-head .count { color: var(--muted); font-weight: 700; }
+.lib-head .chev { display: inline-block; transition: transform .2s ease; }
+.lib-head.open .chev { transform: rotate(90deg); }
+.lib-body { padding-top: 4px; }
+.lib-body[hidden] { display: none; }
+.lib-sub { margin-left: 8px; }
 .lib-item, .priv-row { display: flex; gap: 8px; align-items: center; flex-wrap: nowrap; justify-content: flex-start; }
 .lib-main { flex: 1; min-width: 0; text-align: left; }
 .icon-btn, .pts-btn, .danger-btn, .step-btn { min-width: 44px; min-height: 44px; border-radius: 999px; font-weight: 800; }

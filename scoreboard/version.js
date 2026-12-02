@@ -2,6 +2,14 @@
 (function (root) {
   var SCOREBOARD_RELEASES = [
     {
+      version: '1.7',
+      date: '2026-12-02',
+      notes: [
+        '加減分項目庫依加分、減分和分類折疊',
+        '手機上分數和溫度計不再重疊'
+      ]
+    },
+    {
       version: '1.6',
       date: '2026-12-01',
       notes: [
