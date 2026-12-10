@@ -28,10 +28,10 @@ test('version is 1.0 on 2026-12-10', function () {
   assert.equal(V.history[0].version, '1.0');
 });
 
-test('secrets skip when either key is missing', function () {
-  assert.equal(fetchScript.shouldSkip({}), true);
-  assert.equal(fetchScript.shouldSkip({ TDX_CLIENT_ID: 'abc', TDX_CLIENT_SECRET: '' }), true);
-  assert.equal(fetchScript.shouldSkip({ TDX_CLIENT_ID: 'abc', TDX_CLIENT_SECRET: 'secret' }), false);
+test('missing secret names are reported without values', function () {
+  assert.deepEqual(fetchScript.missingSecretNames({}), ['TDX_CLIENT_ID', 'TDX_CLIENT_SECRET']);
+  assert.deepEqual(fetchScript.missingSecretNames({ TDX_CLIENT_ID: 'abc', TDX_CLIENT_SECRET: '   ' }), ['TDX_CLIENT_SECRET']);
+  assert.deepEqual(fetchScript.missingSecretNames({ TDX_CLIENT_ID: 'abc', TDX_CLIENT_SECRET: 'present' }), []);
 });
 
 test('calendar windows and weekday of 2026-12-10', function () {
