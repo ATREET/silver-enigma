@@ -44,6 +44,7 @@
 
 ## 沒有跑起來時
 
-- Actions 顯示略過、沒有新提交：回到密鑰頁，確認兩個名字沒有多空白、沒有打錯。
+- Actions 變成紅色，並寫「沒有讀到密鑰 TDX_CLIENT_SECRET」：Client Id 有讀到，Client Secret 沒有。回到密鑰頁，刪掉舊的那一筆，再新增一筆，Name 剛好是 `TDX_CLIENT_SECRET`，值整段貼上 Client Secret。兩個都缺時，訊息會同時寫出兩個名字。
+- Actions 寫 invalid_client：TDX 拒絕這組金鑰。到會員中心重新複製，再整段貼回 GitHub。
 - Actions 紅色失敗：打開那一次的紀錄。常見是 Client Secret 複製不完整，或 TDX 帳號還沒驗證完。改掉密鑰後再 Run workflow 一次。
 - 頁面仍寫尚未載入：確認失敗那次沒有把空檔蓋掉（程式遇到 0 筆會保留舊檔）。成功的提交要等 GitHub Pages 更新，通常幾分鐘。

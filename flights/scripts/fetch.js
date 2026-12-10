@@ -10,9 +10,12 @@ const API = 'https://tdx.transportdata.tw/api/basic';
 const OUT = path.join(__dirname, '..', 'data', 'schedule.json');
 const AIRLINES = logic.AIRLINES.map(function (a) { return a.id; });
 
-function shouldSkip(env) {
+function missingSecretNames(env) {
   env = env || process.env;
-  return !String(env.TDX_CLIENT_ID || '').trim() || !String(env.TDX_CLIENT_SECRET || '').trim();
+  const missing = [];
+  if (!String(env.TDX_CLIENT_ID || '').trim()) missing.push('TDX_CLIENT_ID');
+  if (!String(env.TDX_CLIENT_SECRET || '').trim()) missing.push('TDX_CLIENT_SECRET');
+  return missing;
 }
 
 function airlineFilter() {
@@ -30,9 +33,16 @@ async function token(id, secret) {
     headers: { 'content-type': 'application/x-www-form-urlencoded' },
     body: body
   });
-  if (!res.ok) throw new Error('TDX 登入失敗 HTTP ' + res.status);
-  const json = await res.json();
-  if (!json.access_token) throw new Error('TDX 沒有回傳 access_token');
+  const text = await res.text();
+  let json = {};
+  try { json = JSON.parse(text); } catch (e) { json = {}; }
+  if (!res.ok || !json.access_token) {
+    const code = json.error ? String(json.error) : '';
+    const why = code === 'invalid_client'
+      ? '金鑰被 TDX 拒絕（invalid_client）。請到 TDX 會員中心重新複製 Client Id 與 Client Secret，再到 GitHub 密鑰頁整段貼上。'
+      : ('TDX 登入失敗 HTTP ' + res.status + (code ? '（' + code + '）' : '') + '。');
+    throw new Error(why);
+  }
   return json.access_token;
 }
 
@@ -76,27 +86,36 @@ async function optionalRows(access, apiPath, filter) {
   }
 }
 
-function readPrev() {
-  try { return JSON.parse(fs.readFileSync(OUT, 'utf8')); } catch (e) { return null; }
+async function loadSchedules(access) {
+  const filter = airlineFilter();
+  try {
+    const international = await paged(access, '/v2/Air/GeneralSchedule/International', filter);
+    const domestic = await paged(access, '/v2/Air/GeneralSchedule/Domestic', filter);
+    if (international.length || domestic.length) return { international: international, domestic: domestic };
+    console.warn('航空公司篩選後是 0 筆，改抓全表再自行篩選。');
+  } catch (err) {
+    console.warn('航空公司篩選失敗，改抓全表再自行篩選：' + err.message);
+  }
+  try {
+    return {
+      international: await paged(access, '/v2/Air/GeneralSchedule/International'),
+      domestic: await paged(access, '/v2/Air/GeneralSchedule/Domestic')
+    };
+  } catch (err) {
+    throw new Error('讀取 TDX 定期時刻表失敗：' + err.message);
+  }
 }
 
 async function main() {
-  if (shouldSkip(process.env)) {
-    console.log('尚未設定 TDX_CLIENT_ID 或 TDX_CLIENT_SECRET，略過。');
-    return;
+  const missing = missingSecretNames(process.env);
+  if (missing.length) {
+    throw new Error('沒有讀到密鑰 ' + missing.join('、') + '。請到 GitHub 倉庫 Settings → Secrets and variables → Actions，確認名字剛好是這個，並貼上 TDX 會員中心的 Client Id 或 Client Secret，然後重新執行「更新航班班表」。');
   }
   const access = await token(process.env.TDX_CLIENT_ID.trim(), process.env.TDX_CLIENT_SECRET.trim());
-  const filter = airlineFilter();
-  let international;
-  let domestic;
-  try {
-    international = await paged(access, '/v2/Air/GeneralSchedule/International', filter);
-    domestic = await paged(access, '/v2/Air/GeneralSchedule/Domestic', filter);
-  } catch (err) {
-    console.warn('帶航空公司條件失敗，改抓全表再自行篩選：' + err.message);
-    international = await paged(access, '/v2/Air/GeneralSchedule/International');
-    domestic = await paged(access, '/v2/Air/GeneralSchedule/Domestic');
-  }
+  const loaded = await loadSchedules(access);
+  const international = loaded.international;
+  const domestic = loaded.domestic;
+  console.log('國際定期時刻表 ' + international.length + ' 筆，國內 ' + domestic.length + ' 筆');
   const supplements = [];
   for (const id of AIRLINES) {
     const daily = await optionalRows(access, '/v2/Air/DailyFlightSchedule/Domestic/' + id);
@@ -120,9 +139,8 @@ async function main() {
     cargo: extra.cargo,
     aircraft: extra.aircraft
   });
-  const prev = readPrev();
-  if (!flights.length && prev && prev.flights && prev.flights.length && !prev.sample) {
-    throw new Error('TDX 回傳 0 筆可用班表，保留原來的 schedule.json');
+  if (!flights.length) {
+    throw new Error('TDX 沒有回傳任何可用的客運班表（0 筆），沒有覆寫 schedule.json。');
   }
   const overlay = {};
   const needed = {};
@@ -144,7 +162,10 @@ async function main() {
     cargoExcluded: extra.cargo.size
   });
   fs.writeFileSync(OUT, JSON.stringify(dataset, null, 2) + '\n');
-  console.log('寫入 ' + flights.length + ' 個班表，收到 ' + (dataset.coverageEnd || '無') + '，排除貨機代碼 ' + extra.cargo.size + ' 個');
+  const counts = {};
+  flights.forEach(function (flight) { counts[flight.al] = (counts[flight.al] || 0) + 1; });
+  console.log('寫入 ' + flights.length + ' 個班表，' + (dataset.coverageStart || '') + ' 到 ' + (dataset.coverageEnd || '') + '，排除貨機代碼 ' + extra.cargo.size + ' 個');
+  console.log('各航空公司：' + AIRLINES.map(function (id) { return id + ' ' + (counts[id] || 0); }).join('，'));
 }
 
 if (require.main === module) {
@@ -154,4 +175,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { shouldSkip: shouldSkip };
+module.exports = { missingSecretNames: missingSecretNames };
