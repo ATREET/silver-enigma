@@ -22,6 +22,17 @@ function airlineFilter() {
   return AIRLINES.map(function (id) { return "AirlineID eq '" + id + "'"; }).join(' or ');
 }
 
+function retryDelayMs(attempt, retryAfterHeader) {
+  const header = parseInt(retryAfterHeader, 10);
+  if (Number.isFinite(header) && header > 0) return Math.min(header * 1000, 120000);
+  const steps = [15000, 30000, 60000, 60000];
+  return steps[Math.min(attempt, steps.length - 1)];
+}
+
+function sleep(ms) {
+  return new Promise(function (resolve) { setTimeout(resolve, ms); });
+}
+
 async function token(id, secret) {
   const body = new URLSearchParams({
     grant_type: 'client_credentials',
@@ -46,23 +57,57 @@ async function token(id, secret) {
   return json.access_token;
 }
 
+async function getJson(access, url) {
+  const maxAttempts = 5;
+  for (let attempt = 0; attempt < maxAttempts; attempt++) {
+    let res;
+    try {
+      res = await fetch(url, {
+        headers: {
+          Authorization: 'Bearer ' + access,
+          Accept: 'application/json',
+          'User-Agent': 'silver-enigma-flights'
+        }
+      });
+    } catch (err) {
+      if (attempt === maxAttempts - 1) throw new Error('連線 TDX 失敗：' + err.message);
+      const wait = retryDelayMs(attempt);
+      console.warn('連線 TDX 失敗，' + Math.round(wait / 1000) + ' 秒後重試。');
+      await sleep(wait);
+      continue;
+    }
+    if (res.status === 429 || res.status >= 500) {
+      const wait = retryDelayMs(attempt, res.headers.get('retry-after'));
+      if (attempt === maxAttempts - 1) {
+        const err = new Error(res.status === 429
+          ? 'TDX 回覆次數超過上限（HTTP 429）。請稍後再執行一次「更新航班班表」。'
+          : 'TDX 暫時無法回應（HTTP ' + res.status + '）。請稍後再執行一次。');
+        err.status = res.status;
+        throw err;
+      }
+      console.warn('TDX HTTP ' + res.status + '，' + Math.round(wait / 1000) + ' 秒後重試。');
+      await sleep(wait);
+      continue;
+    }
+    if (!res.ok) {
+      const text = await res.text();
+      const err = new Error('HTTP ' + res.status + ' ' + text.slice(0, 160));
+      err.status = res.status;
+      throw err;
+    }
+    return res.json();
+  }
+}
+
 async function paged(access, apiPath, filter) {
   const out = [];
   const seen = new Set();
   const top = 1000;
   for (let skip = 0; skip < 80000; skip += top) {
+    if (skip) await sleep(1500);
     const qs = new URLSearchParams({ '$format': 'JSON', '$top': String(top), '$skip': String(skip) });
     if (filter) qs.set('$filter', filter);
-    const res = await fetch(API + apiPath + '?' + qs.toString(), {
-      headers: { Authorization: 'Bearer ' + access, Accept: 'application/json' }
-    });
-    if (!res.ok) {
-      const text = await res.text();
-      const err = new Error(apiPath + ' HTTP ' + res.status + ' ' + text.slice(0, 160));
-      err.status = res.status;
-      throw err;
-    }
-    const data = await res.json();
+    const data = await getJson(access, API + apiPath + '?' + qs.toString());
     if (!Array.isArray(data) || !data.length) break;
     let fresh = 0;
     data.forEach(function (row) {
@@ -88,20 +133,27 @@ async function optionalRows(access, apiPath, filter) {
 
 async function loadSchedules(access) {
   const filter = airlineFilter();
+  let international = [];
+  let domestic = [];
   try {
-    const international = await paged(access, '/v2/Air/GeneralSchedule/International', filter);
-    const domestic = await paged(access, '/v2/Air/GeneralSchedule/Domestic', filter);
-    if (international.length || domestic.length) return { international: international, domestic: domestic };
-    console.warn('航空公司篩選後是 0 筆，改抓全表再自行篩選。');
+    international = await paged(access, '/v2/Air/GeneralSchedule/International', filter);
+    await sleep(1500);
+    domestic = await paged(access, '/v2/Air/GeneralSchedule/Domestic', filter);
   } catch (err) {
+    if (err.status === 429 || err.status >= 500) throw err;
     console.warn('航空公司篩選失敗，改抓全表再自行篩選：' + err.message);
+    international = [];
+    domestic = [];
   }
+  if (international.length || domestic.length) return { international: international, domestic: domestic };
+  console.warn('航空公司篩選後是 0 筆，改抓全表再自行篩選。');
   try {
-    return {
-      international: await paged(access, '/v2/Air/GeneralSchedule/International'),
-      domestic: await paged(access, '/v2/Air/GeneralSchedule/Domestic')
-    };
+    international = await paged(access, '/v2/Air/GeneralSchedule/International');
+    await sleep(1500);
+    domestic = await paged(access, '/v2/Air/GeneralSchedule/Domestic');
+    return { international: international, domestic: domestic };
   } catch (err) {
+    if (err.status === 429) throw err;
     throw new Error('讀取 TDX 定期時刻表失敗：' + err.message);
   }
 }
@@ -175,4 +227,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { missingSecretNames: missingSecretNames };
+module.exports = { missingSecretNames: missingSecretNames, retryDelayMs: retryDelayMs };

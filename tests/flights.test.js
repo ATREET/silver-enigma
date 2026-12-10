@@ -28,6 +28,14 @@ test('version is 1.0 on 2026-12-10', function () {
   assert.equal(V.history[0].version, '1.0');
 });
 
+test('rate limit waits use Retry-After, otherwise 15 then 30 then 60 seconds', function () {
+  assert.equal(fetchScript.retryDelayMs(0, '2'), 2000);
+  assert.equal(fetchScript.retryDelayMs(0, '9999'), 120000);
+  assert.equal(fetchScript.retryDelayMs(0), 15000);
+  assert.equal(fetchScript.retryDelayMs(1), 30000);
+  assert.equal(fetchScript.retryDelayMs(3), 60000);
+});
+
 test('missing secret names are reported without values', function () {
   assert.deepEqual(fetchScript.missingSecretNames({}), ['TDX_CLIENT_ID', 'TDX_CLIENT_SECRET']);
   assert.deepEqual(fetchScript.missingSecretNames({ TDX_CLIENT_ID: 'abc', TDX_CLIENT_SECRET: '   ' }), ['TDX_CLIENT_SECRET']);
