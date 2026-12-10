@@ -292,8 +292,30 @@
     console.error(err);
   });
 
-  if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('sw.js').catch(function (e) { console.warn('SW 註冊失敗', e); });
+  function watchUpdates(script, scope) {
+    if (!('serviceWorker' in navigator)) return;
+    var reloadKey = 'sw-reload:' + scope;
+    var hadController = !!navigator.serviceWorker.controller;
+    navigator.serviceWorker.addEventListener('controllerchange', function () {
+      if (!hadController) {
+        hadController = true;
+        return;
+      }
+      if (sessionStorage.getItem(reloadKey) === '1') {
+        sessionStorage.removeItem(reloadKey);
+        return;
+      }
+      sessionStorage.setItem(reloadKey, '1');
+      window.location.reload();
+    });
+    navigator.serviceWorker.register(script, { scope: scope, updateViaCache: 'none' }).then(function (reg) {
+      function check() { reg.update().catch(function () {}); }
+      check();
+      document.addEventListener('visibilitychange', function () {
+        if (document.visibilityState === 'visible') check();
+      });
+    }).catch(function (e) { console.warn('SW 註冊失敗', e); });
   }
+  watchUpdates('sw.js', './');
   window.__piano = { press: press, release: release, releaseAll: releaseAll, held: held, ctx: ctx, buffers: buffers, mode: 'piano' };
 })();

@@ -1,4 +1,4 @@
-const CACHE = 'piano-v7';
+const CACHE = 'piano-v8';
 const ASSETS = [
   "./",
   "index.html",
@@ -50,20 +50,18 @@ self.addEventListener('install', e => {
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE && k.indexOf('piano-') === 0).map(k => caches.delete(k)))).then(() => self.clients.claim()));
 });
-// 音色檔：快取優先；其他檔案：先用快取（秒開、可離線），同時背景更新
+// 音色檔：快取優先。其他檔案：先問網路（略過 HTTP 快取），離線才用快取。
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET') return;
   const url = new URL(e.request.url);
   if (url.origin !== location.origin) return;
   if (url.pathname.indexOf('/scoreboard') !== -1) return;
-  const fromNet = () => fetch(e.request).then(res => {
-    if (res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(e.request, copy)); }
+  const fromNet = () => fetch(url.href, { cache: 'no-cache', credentials: 'same-origin' }).then(res => {
+    if (res.ok && !res.redirected) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(e.request, copy)).catch(() => {}); }
     return res;
   });
   e.respondWith(caches.match(e.request, { ignoreSearch: true }).then(hit => {
-    if (hit && url.pathname.includes('/samples/')) return hit;
-    const net = fromNet().catch(() => hit || caches.match('./'));
-    if (hit) { e.waitUntil(net.catch(() => {})); return hit; }
-    return net;
+    if (url.pathname.includes('/samples/')) return hit || fromNet().catch(() => caches.match('./'));
+    return fromNet().catch(() => hit || caches.match('./'));
   }));
 });

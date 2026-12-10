@@ -1,4 +1,4 @@
-const CACHE = 'flights-v10';
+const CACHE = 'flights-v11';
 const SHELL = [
   './',
   './index.html',
@@ -31,6 +31,17 @@ function isData(url) {
   return /\/data\/(schedule|sample)\.json$/.test(url.pathname);
 }
 
+function isShell(url, request) {
+  if (request.mode === 'navigate') return true;
+  return /\/(?:index\.html|app\.js|style\.css|logic\.js|airports\.js|version\.js)$/.test(url.pathname);
+}
+
+function store(request, response) {
+  if (!response || !response.ok || response.redirected) return;
+  var copy = response.clone();
+  caches.open(CACHE).then(function (cache) { return cache.put(request, copy); }).catch(function () {});
+}
+
 self.addEventListener('fetch', function (event) {
   if (event.request.method !== 'GET') return;
   var url = new URL(event.request.url);
@@ -57,12 +68,19 @@ self.addEventListener('fetch', function (event) {
     return;
   }
 
+  if (isShell(url, event.request)) {
+    event.respondWith(fetch(event.request.url, { cache: 'no-cache', credentials: 'same-origin' }).then(function (res) {
+      store(event.request, res);
+      return res;
+    }).catch(function () {
+      return caches.match(event.request).then(function (hit) { return hit || caches.match('./index.html'); });
+    }));
+    return;
+  }
+
   event.respondWith(caches.match(event.request).then(function (hit) {
     var net = fetch(event.request).then(function (res) {
-      if (res.ok) {
-        var copy = res.clone();
-        caches.open(CACHE).then(function (cache) { return cache.put(event.request, copy); });
-      }
+      store(event.request, res);
       return res;
     }).catch(function () { return hit; });
     return hit || net;

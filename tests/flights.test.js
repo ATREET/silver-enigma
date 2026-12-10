@@ -22,11 +22,12 @@ function raw(over) {
   }, over);
 }
 
-test('version is 1.8 on 2026-12-11', function () {
-  assert.equal(V.current, '1.8');
+test('version is 1.9 on 2026-12-11', function () {
+  assert.equal(V.current, '1.9');
   assert.equal(V.history[0].date, '2026-12-11');
-  assert.equal(V.history[0].version, '1.8');
-  assert.equal(V.history[1].version, '1.7');
+  assert.equal(V.history[0].version, '1.9');
+  assert.equal(V.history[1].version, '1.8');
+  assert.ok(V.history[0].notes.join('').indexOf('自動更新') !== -1);
 });
 
 test('destination list keeps only airports flown from the origin, busiest first', function () {
