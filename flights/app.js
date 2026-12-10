@@ -70,20 +70,21 @@
     return parts.join(' ');
   }
 
-  function dateText() {
-    if (!state.dateFrom && !state.dateTo) return '未來 3 個月';
-    return (state.dateFrom || '今天') + '–' + (state.dateTo || '3 個月後');
-  }
-
   function summaryLine() {
-    var dest = placeQuery(state.dest);
-    var to = dest.region ? regionName(dest.region) : (codeish(state.dest) || '任何目的地');
-    return (codeish(state.origin) || '任何出發地') + ' → ' + to + ' · ' + airlineText() + ' · ' + timeText();
+    var typedDest = placeQuery(state.destText);
+    var to = codeish(state.destText) || state.dest || (state.region ? regionName(state.region) : '') || (typedDest.region ? regionName(typedDest.region) : '') || '任何目的地';
+    var from = codeish(state.originText) || state.origin || '任何出發地';
+    var line = from + ' → ' + to + ' · ' + airlineText() + ' · ' + L.shortRange(state.dateFrom, state.dateTo);
+    if (timeText() !== '任何時間') line += ' · ' + timeText();
+    return line;
   }
 
   function readForm() {
     state.origin = document.getElementById('origin').value;
+    state.originText = document.getElementById('originText').value;
+    state.region = document.getElementById('region').value;
     state.dest = document.getElementById('dest').value;
+    state.destText = document.getElementById('destText').value;
     state.dateFrom = document.getElementById('dateFrom').value;
     state.dateTo = document.getElementById('dateTo').value;
     state.depFrom = document.getElementById('depFrom').value;
@@ -92,17 +93,16 @@
     state.arrTo = document.getElementById('arrTo').value;
     document.getElementById('airSum').textContent = '航空公司 · ' + airlineText();
     document.getElementById('timeSum').textContent = '出發 / 抵達時間 · ' + timeText();
-    document.getElementById('dateSum').textContent = '日期 · ' + dateText();
   }
 
   function query() {
-    var dest = placeQuery(state.dest);
+    var typedDest = placeQuery(state.destText);
     return {
       today: L.taipeiToday(),
       airlines: selectedAirlines(),
-      originQuery: state.origin,
-      destQuery: dest.airport,
-      region: dest.region,
+      originQuery: state.originText.trim() || state.origin,
+      destQuery: typedDest.airport || state.dest,
+      region: state.region || typedDest.region,
       dateFrom: state.dateFrom,
       dateTo: state.dateTo,
       depFrom: state.depFrom,
@@ -110,6 +110,50 @@
       arrFrom: state.arrFrom,
       arrTo: state.arrTo
     };
+  }
+
+  function optionHtml(ap) {
+    return '<option value="' + esc(ap.iata) + '">' + esc(ap.zh) + ' ' + esc(ap.iata) + '</option>';
+  }
+
+  function fillOrigin() {
+    var el = document.getElementById('origin');
+    var current = el.value;
+    var ports = state.dataset ? L.departureAirports(state.dataset) : [];
+    el.innerHTML = '<option value="">不限出發地</option>' + ports.map(optionHtml).join('');
+    if (current && el.querySelector('option[value="' + current + '"]')) el.value = current;
+  }
+
+  function fillRegions() {
+    var el = document.getElementById('region');
+    var current = el.value;
+    var regions = state.dataset ? L.searchRegions(state.dataset) : L.SEARCH_REGIONS;
+    el.innerHTML = '<option value="">不限區域</option>' + regions.map(function (r) {
+      return '<option value="' + esc(r.id) + '">' + esc(r.name) + '</option>';
+    }).join('');
+    if (current && el.querySelector('option[value="' + current + '"]')) el.value = current;
+  }
+
+  function fillDest() {
+    var el = document.getElementById('dest');
+    var current = el.value;
+    var region = document.getElementById('region').value;
+    var ports = state.dataset ? L.airportsForRegion(state.dataset, region) : [];
+    el.innerHTML = '<option value="">不限目的地</option>' + ports.map(optionHtml).join('');
+    if (current && el.querySelector('option[value="' + current + '"]')) el.value = current;
+  }
+
+  function applyDates(force) {
+    var lim = L.searchLimit(L.taipeiToday(), state.dataset && state.dataset.coverageEnd);
+    var from = document.getElementById('dateFrom');
+    var to = document.getElementById('dateTo');
+    from.min = to.min = lim.min;
+    from.max = to.max = lim.max;
+    if (force || !from.value) from.value = lim.from;
+    if (force || !to.value) to.value = lim.to;
+    if (from.value < lim.min) from.value = lim.min;
+    if (to.value > lim.max) to.value = lim.max;
+    if (from.value > to.value) to.value = from.value;
   }
 
   function setOpen(open) {
@@ -305,8 +349,13 @@
         rel.notes.map(function (n) { return '<li>' + esc(n) + '</li>'; }).join('') + '</ul>';
     }).join('');
     document.getElementById('airlines').innerHTML = L.AIRLINES.map(function (a) {
-      return '<button type="button" class="chip on al-' + a.id + '" data-al="' + a.id + '" aria-pressed="true">' + esc(a.name) + '</button>';
+      var on = a.id === 'BR';
+      return '<button type="button" class="chip al-' + a.id + (on ? ' on' : '') + '" data-al="' + a.id + '" aria-pressed="' + (on ? 'true' : 'false') + '">' + esc(a.name) + '</button>';
     }).join('');
+    applyDates(true);
+    fillRegions();
+    fillOrigin();
+    fillDest();
     document.getElementById('filters').addEventListener('submit', function (ev) {
       ev.preventDefault();
       state.searched = true;
@@ -330,6 +379,10 @@
         chip.classList.add('on');
         chip.setAttribute('aria-pressed', 'true');
       });
+      readForm();
+    });
+    document.getElementById('region').addEventListener('change', function () {
+      fillDest();
       readForm();
     });
     document.getElementById('filters').addEventListener('input', readForm);
@@ -357,6 +410,10 @@
     });
     loadJson('data/schedule.json').then(function (data) {
       state.dataset = data;
+      fillRegions();
+      fillOrigin();
+      fillDest();
+      applyDates(false);
       paint();
     }).catch(function () {
       state.failed = true;

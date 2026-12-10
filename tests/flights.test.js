@@ -22,11 +22,11 @@ function raw(over) {
   }, over);
 }
 
-test('version is 1.2 on 2026-12-10', function () {
-  assert.equal(V.current, '1.2');
+test('version is 1.3 on 2026-12-10', function () {
+  assert.equal(V.current, '1.3');
   assert.equal(V.history[0].date, '2026-12-10');
-  assert.equal(V.history[0].version, '1.2');
-  assert.equal(V.history[1].version, '1.1');
+  assert.equal(V.history[0].version, '1.3');
+  assert.equal(V.history[1].version, '1.2');
 });
 
 test('rate limit waits use Retry-After, otherwise 15 then 30 then 60 seconds', function () {
@@ -41,6 +41,33 @@ test('missing secret names are reported without values', function () {
   assert.deepEqual(fetchScript.missingSecretNames({}), ['TDX_CLIENT_ID', 'TDX_CLIENT_SECRET']);
   assert.deepEqual(fetchScript.missingSecretNames({ TDX_CLIENT_ID: 'abc', TDX_CLIENT_SECRET: '   ' }), ['TDX_CLIENT_SECRET']);
   assert.deepEqual(fetchScript.missingSecretNames({ TDX_CLIENT_ID: 'abc', TDX_CLIENT_SECRET: 'present' }), []);
+});
+
+test('search menus follow airports in the data and the date cap', function () {
+  const dataset = {
+    coverageEnd: '2027-03-28',
+    airports: {},
+    flights: [
+      { orig: 'TPE', dest: 'NRT' },
+      { orig: 'TSA', dest: 'KHH' },
+      { orig: 'TPE', dest: 'DXB' }
+    ]
+  };
+  assert.deepEqual(L.searchRegions(dataset).map(function (r) { return r.name; }), ['日本', '南亞/中東', '國內']);
+  assert.deepEqual(L.departureAirports(dataset).map(function (a) { return a.iata; }), ['TPE', 'TSA', 'KHH', 'DXB', 'NRT']);
+  assert.deepEqual(L.airportsForRegion(dataset, 'jp').map(function (a) { return a.iata; }), ['NRT']);
+  const limit = L.searchLimit('2026-12-10', '2027-03-28');
+  assert.deepEqual(limit, { min: '2026-12-10', max: '2027-03-10', from: '2026-12-10', to: '2027-01-10' });
+  const short = L.searchLimit('2026-12-10', '2026-12-20');
+  assert.equal(short.max, '2026-12-20');
+  assert.equal(short.to, '2026-12-20');
+  const dxb = L.filterSchedules({
+    airports: {},
+    flights: L.normalizeSchedules([
+      raw({ ArrivalAirportID: 'DXB', DepartureTime: '16:00', ArrivalTime: '22:00' })
+    ], { today: TODAY, horizon: '2027-03-10' })
+  }, { today: TODAY, region: 'same', originQuery: 'TPE' });
+  assert.equal(dxb.flights.length, 1);
 });
 
 test('calendar windows and weekday of 2026-12-10', function () {

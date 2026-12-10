@@ -21,11 +21,25 @@
     { id: 'sea', name: '東南亞' },
     { id: 'sa', name: '南亞' },
     { id: 'me', name: '中東' },
+    { id: 'same', name: '南亞/中東' },
     { id: 'eu', name: '歐洲' },
     { id: 'na', name: '北美' },
     { id: 'oc', name: '大洋洲' },
     { id: 'tw', name: '國內' }
   ];
+  var SEARCH_REGIONS = [
+    { id: 'jp', name: '日本' },
+    { id: 'kr', name: '韓國' },
+    { id: 'hkmo', name: '港澳' },
+    { id: 'cn', name: '中國大陸' },
+    { id: 'sea', name: '東南亞' },
+    { id: 'same', name: '南亞/中東' },
+    { id: 'eu', name: '歐洲' },
+    { id: 'na', name: '北美' },
+    { id: 'oc', name: '大洋洲' },
+    { id: 'tw', name: '國內' }
+  ];
+  var TW_FIRST = ['TPE', 'TSA', 'KHH', 'RMQ', 'TNN', 'HUN', 'TTT', 'KNH', 'MZG'];
 
   var DAY_KEYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
   var DAY_ZH = ['日', '一', '二', '三', '四', '五', '六'];
@@ -290,7 +304,57 @@
   function inRegion(ap, regionId) {
     if (!ap || !regionId) return false;
     if (regionId === 'nea') return ap.region === 'jp' || ap.region === 'kr' || ap.region === 'nea';
+    if (regionId === 'same') return ap.region === 'sa' || ap.region === 'me' || ap.region === 'same';
     return ap.region === regionId;
+  }
+
+  function byZh(a, b) { return a.zh.localeCompare(b.zh, 'zh-Hant'); }
+
+  function presentAirports(dataset) {
+    var extras = dataset && dataset.airports;
+    var seen = {};
+    (dataset && dataset.flights || []).forEach(function (flight) {
+      seen[flight.orig] = true;
+      seen[flight.dest] = true;
+    });
+    return Object.keys(seen).map(function (code) { return airport(code, extras); });
+  }
+
+  function searchRegions(dataset) {
+    var ports = presentAirports(dataset);
+    return SEARCH_REGIONS.filter(function (region) {
+      return ports.some(function (ap) { return inRegion(ap, region.id); });
+    });
+  }
+
+  function airportsForRegion(dataset, regionId) {
+    return presentAirports(dataset).filter(function (ap) {
+      return !regionId || inRegion(ap, regionId);
+    }).sort(byZh);
+  }
+
+  function departureAirports(dataset) {
+    var ports = presentAirports(dataset);
+    var rank = {};
+    TW_FIRST.forEach(function (code, i) { rank[code] = i; });
+    return ports.slice().sort(function (a, b) {
+      var at = a.region === 'tw' ? 0 : 1;
+      var bt = b.region === 'tw' ? 0 : 1;
+      if (at !== bt) return at - bt;
+      var ar = rank[a.iata];
+      var br = rank[b.iata];
+      if (ar != null || br != null) return (ar == null ? 99 : ar) - (br == null ? 99 : br);
+      return byZh(a, b);
+    });
+  }
+
+  function searchLimit(today, coverageEnd) {
+    var win = windowBounds(today);
+    var max = win.end;
+    if (coverageEnd && coverageEnd < max) max = coverageEnd;
+    var month = addMonths(today, 1);
+    if (month > max) month = max;
+    return { min: today, max: max, from: today, to: month };
   }
 
   function matchesRegion(flight, regionId, extras) {
@@ -536,6 +600,12 @@
   var api = {
     AIRLINES: AIRLINES,
     REGIONS: REGIONS,
+    SEARCH_REGIONS: SEARCH_REGIONS,
+    presentAirports: presentAirports,
+    searchRegions: searchRegions,
+    airportsForRegion: airportsForRegion,
+    departureAirports: departureAirports,
+    searchLimit: searchLimit,
     taipeiToday: taipeiToday,
     addDays: addDays,
     addMonths: addMonths,
