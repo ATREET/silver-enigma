@@ -10,6 +10,7 @@
     searched: false,
     open: true,
     limit: 24,
+    offline: false,
     routeOpen: {},
     flightOpen: {},
     origin: '',
@@ -252,19 +253,31 @@
     var data = state.dataset;
     var meta = document.getElementById('meta');
     var banner = document.getElementById('banner');
+    var stale = document.getElementById('stale');
+    var offline = document.getElementById('offlineNote');
     var win = L.windowBounds(L.taipeiToday());
     if (!data || state.failed || (!data.flights.length && !data.sample)) {
       meta.textContent = '尚未載入航班資料';
       banner.hidden = true;
+      stale.hidden = true;
+      offline.hidden = true;
       return;
     }
+    var fresh = L.scheduleFreshness(data.generatedAt, new Date(), !!data.sample);
     var parts = ['查詢 ' + win.start + ' 到 ' + win.end];
     if (data.sample) parts.unshift('這是示範資料');
-    else if (data.generatedAt) parts.unshift('更新於 ' + data.generatedAt.replace('T', ' ').slice(0, 16) + ' UTC');
+    else if (fresh.updated) parts.unshift('更新於 ' + fresh.updated + ' 台灣時間');
     if (data.coverageEnd) parts.push('班表收到 ' + data.coverageEnd);
     meta.textContent = parts.join(' · ');
     banner.hidden = !data.sample;
     if (data.sample) banner.textContent = '示範資料：下面不是真實航班，只供試用畫面。';
+    if (fresh.stale) {
+      stale.hidden = false;
+      stale.textContent = fresh.missing
+        ? '⚠️ 班表沒有更新時間，資料可能不是最新。'
+        : '⚠️ 班表已超過 ' + fresh.days + ' 天未更新（最後更新 ' + fresh.updated + ' 台灣時間），資料可能不是最新。';
+    } else stale.hidden = true;
+    offline.hidden = !state.offline;
   }
 
   function emptyHtml() {
@@ -350,6 +363,22 @@
     }
     if (more) html += '<button type="button" id="more" class="more">顯示更多</button>';
     box.innerHTML = html;
+  }
+
+  function loadSchedule() {
+    state.offline = false;
+    return fetch('data/schedule.json', { cache: 'no-store' }).then(function (res) {
+      if (res.headers.get('X-Flights-Offline') === '1') state.offline = true;
+      if (!res.ok) throw new Error(String(res.status));
+      return res.json();
+    }).catch(function () {
+      if (!window.caches) throw new Error('offline');
+      return caches.match('data/schedule.json').then(function (cached) {
+        if (!cached) throw new Error('offline');
+        state.offline = true;
+        return cached.json();
+      });
+    });
   }
 
   function loadJson(url) {
@@ -488,7 +517,7 @@
         paint();
       }
     });
-    loadJson('data/schedule.json').then(function (data) {
+    loadSchedule().then(function (data) {
       state.dataset = data;
       fillRegions();
       applyDates(false);

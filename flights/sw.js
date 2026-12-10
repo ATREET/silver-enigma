@@ -1,4 +1,4 @@
-const CACHE = 'flights-v8';
+const CACHE = 'flights-v9';
 const SHELL = [
   './',
   './index.html',
@@ -44,7 +44,16 @@ self.addEventListener('fetch', function (event) {
         caches.open(CACHE).then(function (cache) { return cache.put(event.request, copy); });
       }
       return res;
-    }).catch(function () { return caches.match(event.request); }));
+    }).catch(function () {
+      return caches.match(event.request).then(function (cached) {
+        if (!cached) return cached;
+        return cached.blob().then(function (blob) {
+          var headers = new Headers(cached.headers);
+          headers.set('X-Flights-Offline', '1');
+          return new Response(blob, { status: cached.status, statusText: cached.statusText, headers: headers });
+        });
+      });
+    }));
     return;
   }
 
