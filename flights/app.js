@@ -310,12 +310,11 @@
       var route = routes[r];
       var routeKey = route.orig + '>' + route.dest;
       var groups = flightGroups(route.rows);
-      var routeOn = state.routeOpen[routeKey] !== false;
+      var routeOn = state.routeOpen[routeKey] === true;
       html += '<section class="route' + (routeOn ? ' open' : '') + '">';
       html += '<button type="button" class="route-head" data-route="' + esc(routeKey) + '" aria-expanded="' + (routeOn ? 'true' : 'false') + '">';
       html += '<h2>' + esc(route.orig) + ' <span>→</span> ' + esc(route.dest) + '</h2>';
-      html += '<span class="cities">' + esc(city(route.orig)) + ' → ' + esc(city(route.dest)) + '</span>';
-      html += '<span class="route-count">' + groups.length + ' 班</span></button><div class="route-body">';
+      html += '<span class="route-meta">' + esc(city(route.orig)) + ' → ' + esc(city(route.dest)) + ' · ' + groups.length + ' 班</span></button><div class="route-body">';
       groups.forEach(function (group) {
         var al = group.al ? ' al-' + group.al : '';
         if (group.patterns.length < 2) {
@@ -433,6 +432,8 @@
       state.searched = true;
       state.open = false;
       state.limit = 24;
+      state.routeOpen = {};
+      state.flightOpen = {};
       paint();
     });
     document.getElementById('summaryBar').addEventListener('click', function () {
@@ -483,7 +484,7 @@
       var routeBtn = ev.target.closest('[data-route]');
       if (routeBtn) {
         var routeKey = routeBtn.getAttribute('data-route');
-        state.routeOpen[routeKey] = state.routeOpen[routeKey] === false;
+        state.routeOpen[routeKey] = !state.routeOpen[routeKey];
         paint();
       }
     });

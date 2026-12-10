@@ -22,11 +22,11 @@ function raw(over) {
   }, over);
 }
 
-test('version is 1.5 on 2026-12-10', function () {
-  assert.equal(V.current, '1.5');
+test('version is 1.6 on 2026-12-10', function () {
+  assert.equal(V.current, '1.6');
   assert.equal(V.history[0].date, '2026-12-10');
-  assert.equal(V.history[0].version, '1.5');
-  assert.equal(V.history[1].version, '1.4');
+  assert.equal(V.history[0].version, '1.6');
+  assert.equal(V.history[1].version, '1.5');
 });
 
 test('rate limit waits use Retry-After, otherwise 15 then 30 then 60 seconds', function () {
