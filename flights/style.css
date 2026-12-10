@@ -66,7 +66,42 @@ button { cursor: pointer; }
   padding: 10px 12px 8px;
   border-bottom: 1px solid var(--line);
 }
-.field .lab, .field select, .field input, .field .row { grid-column: 2; }
+.field .lab, .field select, .field input, .field .row, .combo-line, .combo-list { grid-column: 2; }
+.combo-line { display: flex; align-items: center; }
+.combo-line input { flex: 1; min-width: 0; min-height: 44px; font-weight: 700; }
+.clear {
+  width: 44px;
+  height: 44px;
+  border: 0;
+  background: transparent;
+  color: #6d675f;
+  font-size: 22px;
+  line-height: 1;
+}
+.combo-list {
+  list-style: none;
+  margin: 4px 0 0;
+  padding: 4px 0;
+  max-height: 240px;
+  overflow: auto;
+  -webkit-overflow-scrolling: touch;
+  background: #fbf9f6;
+  border: 1px solid #ddd6cc;
+  border-radius: 12px;
+}
+.combo-list button {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  font-weight: 700;
+  color: var(--ink);
+}
+.combo-list button:active { background: #efeae3; }
+.combo-list .empty-opt { padding: 12px; color: var(--muted); }
 .field .ico, .fold summary .ico {
   grid-row: 1 / span 4;
   align-self: center;
@@ -92,6 +127,7 @@ button { cursor: pointer; }
 }
 .field select { border-bottom: 1px solid var(--line); }
 .field input { font-weight: 500; min-height: 36px; }
+.combo-line input { min-height: 44px; font-weight: 700; font-size: 16px; }
 .field input:focus, .row input:focus { outline: none; }
 .fold { border-bottom: 1px solid var(--line); }
 .fold summary {
