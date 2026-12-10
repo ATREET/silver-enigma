@@ -10,6 +10,8 @@
     searched: false,
     open: true,
     limit: 24,
+    routeOpen: {},
+    flightOpen: {},
     origin: '',
     dest: '',
     dateFrom: '',
@@ -123,12 +125,51 @@
     return hhmm + (plus ? '+1' : '');
   }
 
-  function daysHtml(days) {
+  function daysHtml(days, compact) {
     var set = {};
     (days || []).forEach(function (d) { set[d] = true; });
-    return '<div class="days" aria-label="飛行日">' + DAY.map(function (name, i) {
+    return '<div class="days' + (compact ? ' compact' : '') + '" aria-label="飛行日">' + DAY.map(function (name, i) {
       return '<i class="' + (set[i] ? 'on' : '') + '">' + name + '</i>';
     }).join('') + '</div>';
+  }
+
+  function airlineId(no) {
+    var id = String(no || '').slice(0, 2).toUpperCase();
+    for (var i = 0; i < L.AIRLINES.length; i++) if (L.AIRLINES[i].id === id) return id;
+    return '';
+  }
+
+  function flightGroups(rows) {
+    var map = {};
+    var order = [];
+    (rows || []).forEach(function (row) {
+      if (!map[row.no]) {
+        map[row.no] = [];
+        order.push(row.no);
+      }
+      map[row.no].push(row);
+    });
+    order.sort(function (a, b) {
+      var ad = map[a][0].dep;
+      var bd = map[b][0].dep;
+      if (ad !== bd) return ad < bd ? -1 : 1;
+      return a.localeCompare(b, 'en', { numeric: true });
+    });
+    return order.map(function (no) {
+      var patterns = map[no].slice().sort(function (a, b) {
+        if (a.dep !== b.dep) return a.dep < b.dep ? -1 : 1;
+        return a.start < b.start ? -1 : 1;
+      });
+      var union = {};
+      patterns.forEach(function (row) { (row.days || []).forEach(function (d) { union[d] = true; }); });
+      return {
+        no: no,
+        al: airlineId(no),
+        patterns: patterns,
+        union: Object.keys(union).map(function (d) { return +d; }),
+        summary: patterns[0]
+      };
+    });
   }
 
   function city(code) {
@@ -173,6 +214,7 @@
     var data = state.dataset;
     if (!data || !data.flights.length || !state.searched) {
       count.textContent = '';
+      document.getElementById('tools').hidden = true;
       box.innerHTML = emptyHtml();
       var sample = document.getElementById('sample');
       if (sample) sample.addEventListener('click', loadSample);
@@ -183,6 +225,7 @@
     var rows = 0;
     routes.forEach(function (route) { rows += route.rows.length; });
     count.textContent = routes.length + ' 條航線，' + rows + ' 個班表';
+    document.getElementById('tools').hidden = !routes.length;
     if (!routes.length) {
       box.innerHTML = emptyHtml();
       return;
@@ -193,25 +236,35 @@
     for (var r = 0; r < routes.length; r++) {
       if (used >= state.limit) { more = true; break; }
       var route = routes[r];
-      html += '<section class="route"><h2>' + esc(route.orig) + ' <span>→</span> ' + esc(route.dest) + '</h2>';
-      html += '<p class="cities">' + esc(city(route.orig)) + ' → ' + esc(city(route.dest)) + '</p>';
-      route.rows.forEach(function (row) {
-        html += '<article class="flight"><div class="line"><b>' + esc(row.no) + '</b><span>' +
-          esc(clock(row.dep, row.depPlus)) + '–' + esc(clock(row.arr, row.arrPlus)) + '</span></div>';
-        html += daysHtml(row.days);
-        if (row.showDates) html += '<p class="range">' + esc(L.shortRange(row.start, row.end)) + '</p>';
-        html += '</article>';
+      var routeKey = route.orig + '>' + route.dest;
+      var groups = flightGroups(route.rows);
+      var routeOn = state.routeOpen[routeKey] !== false;
+      html += '<section class="route' + (routeOn ? ' open' : '') + '">';
+      html += '<button type="button" class="route-head" data-route="' + esc(routeKey) + '" aria-expanded="' + (routeOn ? 'true' : 'false') + '">';
+      html += '<h2>' + esc(route.orig) + ' <span>→</span> ' + esc(route.dest) + '</h2>';
+      html += '<span class="cities">' + esc(city(route.orig)) + ' → ' + esc(city(route.dest)) + '</span>';
+      html += '<span class="route-count">' + groups.length + ' 班</span></button><div class="route-body">';
+      groups.forEach(function (group) {
+        var flightKey = routeKey + '|' + group.no;
+        var flightOn = !!state.flightOpen[flightKey];
+        var al = group.al ? ' al-' + group.al : '';
+        html += '<article class="flight' + al + (flightOn ? ' open' : '') + '">';
+        html += '<button type="button" class="flight-head" data-flight="' + esc(flightKey) + '" aria-expanded="' + (flightOn ? 'true' : 'false') + '">';
+        html += '<b>' + esc(group.no) + '</b><span class="when">' + esc(clock(group.summary.dep, group.summary.depPlus)) + '–' + esc(clock(group.summary.arr, group.summary.arrPlus)) + '</span>';
+        html += daysHtml(group.union, true);
+        html += '</button><div class="patterns">';
+        group.patterns.forEach(function (row) {
+          html += '<div class="pattern"><span class="when">' + esc(clock(row.dep, row.depPlus)) + '–' + esc(clock(row.arr, row.arrPlus)) + '</span>';
+          html += '<p class="range">' + esc(L.shortRange(row.start, row.end)) + '</p>';
+          html += daysHtml(row.days, false) + '</div>';
+        });
+        html += '</div></article>';
       });
-      html += '</section>';
+      html += '</div></section>';
       used++;
     }
     if (more) html += '<button type="button" id="more" class="more">顯示更多</button>';
     box.innerHTML = html;
-    var moreBtn = document.getElementById('more');
-    if (moreBtn) moreBtn.addEventListener('click', function () {
-      state.limit += 24;
-      paint();
-    });
   }
 
   function loadJson(url) {
@@ -232,6 +285,19 @@
     });
   }
 
+  function setAll(open) {
+    var buttons = document.querySelectorAll('[data-route]');
+    Array.prototype.forEach.call(buttons, function (btn) {
+      var routeKey = btn.getAttribute('data-route');
+      state.routeOpen[routeKey] = true;
+      var body = btn.parentNode.querySelectorAll('[data-flight]');
+      Array.prototype.forEach.call(body, function (flight) {
+        state.flightOpen[flight.getAttribute('data-flight')] = open;
+      });
+    });
+    paint();
+  }
+
   function boot() {
     document.getElementById('ver').textContent = '版本 ' + V.current + ' · ' + V.history[0].date;
     document.getElementById('notes').innerHTML = V.history.map(function (rel) {
@@ -239,7 +305,7 @@
         rel.notes.map(function (n) { return '<li>' + esc(n) + '</li>'; }).join('') + '</ul>';
     }).join('');
     document.getElementById('airlines').innerHTML = L.AIRLINES.map(function (a) {
-      return '<button type="button" class="chip on" data-al="' + a.id + '" aria-pressed="true">' + esc(a.name) + '</button>';
+      return '<button type="button" class="chip on al-' + a.id + '" data-al="' + a.id + '" aria-pressed="true">' + esc(a.name) + '</button>';
     }).join('');
     document.getElementById('filters').addEventListener('submit', function (ev) {
       ev.preventDefault();
@@ -267,6 +333,28 @@
       readForm();
     });
     document.getElementById('filters').addEventListener('input', readForm);
+    document.getElementById('expandAll').addEventListener('click', function () { setAll(true); });
+    document.getElementById('collapseAll').addEventListener('click', function () { setAll(false); });
+    document.getElementById('results').addEventListener('click', function (ev) {
+      if (ev.target.closest('#more')) {
+        state.limit += 24;
+        paint();
+        return;
+      }
+      var flightBtn = ev.target.closest('[data-flight]');
+      if (flightBtn) {
+        var flightKey = flightBtn.getAttribute('data-flight');
+        state.flightOpen[flightKey] = !state.flightOpen[flightKey];
+        paint();
+        return;
+      }
+      var routeBtn = ev.target.closest('[data-route]');
+      if (routeBtn) {
+        var routeKey = routeBtn.getAttribute('data-route');
+        state.routeOpen[routeKey] = state.routeOpen[routeKey] === false;
+        paint();
+      }
+    });
     loadJson('data/schedule.json').then(function (data) {
       state.dataset = data;
       paint();
