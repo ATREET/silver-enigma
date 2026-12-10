@@ -81,18 +81,26 @@ button { cursor: pointer; }
   line-height: 1;
 }
 .combo-list {
+  position: fixed;
+  z-index: 80;
   list-style: none;
-  margin: 4px 0 0;
+  margin: 0;
   padding: 4px 0;
-  max-height: 240px;
-  overflow: auto;
+  max-height: 60vh;
+  overflow-y: scroll;
   -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
   background: #fbf9f6;
   border: 1px solid #ddd6cc;
   border-radius: 12px;
+  box-shadow: 0 12px 28px rgba(60, 50, 40, 0.16);
 }
 .combo-list button {
-  display: block;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
   width: 100%;
   min-height: 44px;
   padding: 8px 12px;
@@ -101,8 +109,11 @@ button { cursor: pointer; }
   text-align: left;
   font-weight: 700;
   color: var(--ink);
+  touch-action: pan-y;
 }
+.combo-list button .n { color: var(--muted); font-weight: 600; font-size: 14px; }
 .combo-list button:active { background: #efeae3; }
+.combo-list .combo-head { padding: 8px 12px 4px; color: var(--muted); font-size: 13px; font-weight: 700; }
 .combo-list .empty-opt { padding: 12px; color: var(--muted); }
 .field .ico, .fold summary .ico {
   grid-row: 1 / span 4;

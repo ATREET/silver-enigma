@@ -367,6 +367,40 @@
     }).sort(byZh);
   }
 
+  function flightOriginMatches(flight, origin, extras) {
+    var q = String(origin || '').trim();
+    if (!q) return true;
+    if (/^[A-Za-z]{3}$/.test(q)) return flight.orig === q.toUpperCase();
+    return airportMatchesQuery(airport(flight.orig, extras), q);
+  }
+
+  function destinationChoices(dataset, query) {
+    var q = query || {};
+    var extras = dataset && dataset.airports;
+    var range = effectiveRange(q);
+    var airlines = q.airlines || [];
+    var counts = {};
+    (dataset && dataset.flights || []).forEach(function (flight) {
+      if (airlines.length && airlines.indexOf(flight.al) === -1) return;
+      if (!flightOriginMatches(flight, q.origin, extras)) return;
+      var destAp = airport(flight.dest, extras);
+      if (q.region && !inRegion(destAp, q.region)) return;
+      var n = operatingDates(flight, range.from, range.to).length;
+      if (!n) return;
+      if (!counts[flight.dest]) counts[flight.dest] = { ap: destAp, count: 0 };
+      counts[flight.dest].count += n;
+    });
+    var airports = Object.keys(counts).map(function (code) {
+      var row = counts[code];
+      return { iata: row.ap.iata, zh: row.ap.zh, en: row.ap.en, region: row.ap.region, count: row.count };
+    });
+    airports.sort(function (a, b) {
+      if (a.count !== b.count) return b.count - a.count;
+      return a.iata < b.iata ? -1 : a.iata > b.iata ? 1 : 0;
+    });
+    return airports;
+  }
+
   function departureAirports(dataset) {
     var ports = presentAirports(dataset);
     var rank = {};
@@ -651,6 +685,7 @@
     presentAirports: presentAirports,
     searchRegions: searchRegions,
     airportsForRegion: airportsForRegion,
+    destinationChoices: destinationChoices,
     departureAirports: departureAirports,
     searchLimit: searchLimit,
     taipeiToday: taipeiToday,
