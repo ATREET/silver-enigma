@@ -1,4 +1,4 @@
-/* 航班班表：把 TDX 定期時刻表收成可篩選的班表，並在 3／6 個月視窗內展開飛行日。瀏覽器與 Node 共用。 */
+/* 航班班表：把 TDX 定期時刻表收成可篩選的班表，並在今天起 3 個月內展開飛行日。瀏覽器與 Node 共用。 */
 (function (root) {
   'use strict';
 
@@ -74,10 +74,8 @@
     return new Date(Date.UTC(p.y, p.m - 1, p.d)).getUTCDay();
   }
 
-  function windowBounds(today, months) {
-    var start = today;
-    var end = addMonths(today, months === 6 ? 6 : 3);
-    return { start: start, end: end };
+  function windowBounds(today) {
+    return { start: today, end: addMonths(today, 3) };
   }
 
   function ymd(value) {
@@ -320,6 +318,12 @@
       airportMatchesQuery(airport(flight.dest, extras), query);
   }
 
+  function matchesEndpoint(flight, query, extras, end) {
+    if (!query || !String(query).trim()) return true;
+    var code = end === 'dest' ? flight.dest : flight.orig;
+    return airportMatchesQuery(airport(code, extras), query);
+  }
+
   function operatesOn(flight, ymdValue) {
     if (ymdValue < flight.start || ymdValue > flight.end) return false;
     return flight.days.indexOf(weekday(ymdValue)) !== -1;
@@ -341,7 +345,16 @@
 
   function anyDate(flight, from, to) {
     if (!from || !to || from > to) return false;
-    return operatingDates(flight, from, to).length > 0;
+    var start = from > flight.start ? from : flight.start;
+    var end = to < flight.end ? to : flight.end;
+    var d = start;
+    var guard = 0;
+    while (d <= end && guard < 7) {
+      if (flight.days.indexOf(weekday(d)) !== -1) return true;
+      d = addDays(d, 1);
+      guard++;
+    }
+    return false;
   }
 
   function inSpan(minutes, from, to) {
@@ -355,7 +368,7 @@
 
   function effectiveRange(query) {
     var today = query.today || taipeiToday();
-    var win = windowBounds(today, query.months);
+    var win = windowBounds(today);
     var from = win.start;
     var to = win.end;
     if (query.dateFrom && query.dateFrom > from) from = query.dateFrom;
@@ -381,6 +394,8 @@
       if (q.taiwanDepart && flight.orig !== q.taiwanDepart) return;
       if (!matchesRegion(flight, q.region, extras)) return;
       if (!matchesAirportQuery(flight, q.airportQuery, extras)) return;
+      if (!matchesEndpoint(flight, q.originQuery, extras, 'orig')) return;
+      if (!matchesEndpoint(flight, q.destQuery, extras, 'dest')) return;
       if (!inSpan(clockMinutes(flight.dep), depFrom, depTo)) return;
       if (!inSpan(clockMinutes(flight.arr), arrFrom, arrTo)) return;
       if (!anyDate(flight, range.from, range.to)) return;
@@ -436,6 +451,61 @@
     return { total: total, groups: groups, truncated: total > shown };
   }
 
+  function shortRange(start, end) {
+    function md(ymdValue) {
+      var p = parts(ymdValue);
+      return p.m + '/' + p.d;
+    }
+    if (!start || !end) return '';
+    return md(start) + '–' + md(end);
+  }
+
+  function groupRoutes(flights, from, to) {
+    var routes = {};
+    (flights || []).forEach(function (flight) {
+      var key = flight.orig + '>' + flight.dest;
+      if (!routes[key]) routes[key] = { orig: flight.orig, dest: flight.dest, byNo: {} };
+      var start = flight.start;
+      var end = flight.end;
+      if (from && start < from) start = from;
+      if (to && end > to) end = to;
+      if (start > end) return;
+      var pattern = [flight.dep, flight.arr, flight.arrPlus || 0, (flight.days || []).slice().sort().join(',')].join('|');
+      var bucket = routes[key].byNo[flight.no] || (routes[key].byNo[flight.no] = {});
+      if (!bucket[pattern]) {
+        bucket[pattern] = {
+          no: flight.no,
+          dep: flight.dep,
+          arr: flight.arr,
+          depPlus: flight.depPlus || 0,
+          arrPlus: flight.arrPlus || 0,
+          days: (flight.days || []).slice(),
+          start: start,
+          end: end
+        };
+      } else {
+        if (start < bucket[pattern].start) bucket[pattern].start = start;
+        if (end > bucket[pattern].end) bucket[pattern].end = end;
+      }
+    });
+    return Object.keys(routes).sort().map(function (key) {
+      var route = routes[key];
+      var rows = [];
+      Object.keys(route.byNo).forEach(function (no) {
+        var patterns = Object.keys(route.byNo[no]).map(function (pattern) { return route.byNo[no][pattern]; });
+        var multi = patterns.length > 1;
+        patterns.forEach(function (row) { row.showDates = multi; rows.push(row); });
+      });
+      rows.sort(function (a, b) {
+        if (a.dep !== b.dep) return a.dep < b.dep ? -1 : 1;
+        var byNo = a.no.localeCompare(b.no, 'en', { numeric: true });
+        if (byNo) return byNo;
+        return a.start < b.start ? -1 : 1;
+      });
+      return { orig: route.orig, dest: route.dest, rows: rows };
+    });
+  }
+
   function dayLabel(days) {
     var set = {};
     (days || []).forEach(function (d) { set[d] = true; });
@@ -486,6 +556,8 @@
     filterSchedules: filterSchedules,
     sortFlights: sortFlights,
     groupDepartures: groupDepartures,
+    groupRoutes: groupRoutes,
+    shortRange: shortRange,
     dayLabel: dayLabel,
     formatDate: formatDate,
     airlineName: airlineName,

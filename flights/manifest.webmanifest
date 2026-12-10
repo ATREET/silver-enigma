@@ -5,7 +5,7 @@
   "scope": "./",
   "display": "standalone",
   "background_color": "#e7eef6",
-  "theme_color": "#0b4f7a",
+  "theme_color": "#003580",
   "lang": "zh-Hant",
   "icons": [
     { "src": "icons/icon-180.png", "sizes": "180x180", "type": "image/png", "purpose": "any" },

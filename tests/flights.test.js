@@ -22,10 +22,11 @@ function raw(over) {
   }, over);
 }
 
-test('version is 1.0 on 2026-12-10', function () {
-  assert.equal(V.current, '1.0');
+test('version is 1.1 on 2026-12-10', function () {
+  assert.equal(V.current, '1.1');
   assert.equal(V.history[0].date, '2026-12-10');
-  assert.equal(V.history[0].version, '1.0');
+  assert.equal(V.history[0].version, '1.1');
+  assert.equal(V.history[1].version, '1.0');
 });
 
 test('rate limit waits use Retry-After, otherwise 15 then 30 then 60 seconds', function () {
@@ -48,8 +49,8 @@ test('calendar windows and weekday of 2026-12-10', function () {
   assert.equal(L.addMonths('2026-12-10', 6), '2027-06-10');
   assert.equal(L.addMonths('2026-01-31', 1), '2026-02-28');
   assert.equal(L.addMonths('2028-01-31', 1), '2028-02-29');
-  assert.deepEqual(L.windowBounds(TODAY, 3), { start: TODAY, end: '2027-03-10' });
-  assert.deepEqual(L.windowBounds(TODAY, 6), { start: TODAY, end: '2027-06-10' });
+  assert.deepEqual(L.windowBounds(TODAY), { start: TODAY, end: '2027-03-10' });
+  assert.deepEqual(L.windowBounds(TODAY, 6), { start: TODAY, end: '2027-03-10' });
 });
 
 test('expands operating days inside the schedule and the query', function () {
@@ -130,12 +131,28 @@ test('filters combine airline, region, airport, Taiwan departure, date and time'
   const none = L.filterSchedules(dataset, Object.assign({}, base, { dateFrom: '2026-12-10', dateTo: '2026-12-10', airlines: ['BR'] }));
   assert.equal(none.departures, 0);
 
-  const six = L.filterSchedules(dataset, Object.assign({}, base, { months: 6, airlines: ['CI'] }));
-  assert.equal(six.windowEnd, '2027-06-10');
-  assert.ok(dataset.coverageEnd < six.windowEnd);
+  const three = L.filterSchedules(dataset, Object.assign({}, base, { months: 6, airlines: ['CI'], originQuery: 'TPE', destQuery: 'NRT' }));
+  assert.equal(three.windowEnd, '2027-03-10');
+  assert.deepEqual(three.flights.map(function (f) { return f.no; }), ['CI100']);
+  assert.ok(dataset.coverageEnd > three.windowEnd);
   const byNumber = L.sortFlights(dataset.flights, 'number').map(function (f) { return f.no; });
   assert.deepEqual(byNumber.slice(0, 3), ['AE331', 'B7805', 'BR12']);
   const grouped = L.groupDepartures(L.sortFlights(dataset.flights.filter(function (f) { return f.no === 'BR12'; }), 'time'), '2026-12-10', '2026-12-16', 10);
   assert.equal(grouped.total, 3);
   assert.deepEqual(grouped.groups.map(function (g) { return g.date; }), ['2026-12-11', '2026-12-14', '2026-12-16']);
+
+  const routes = L.groupRoutes([
+    { no: 'BR116', orig: 'TPE', dest: 'CTS', dep: '10:00', arr: '14:00', arrPlus: 0, days: [1, 3, 5], start: '2026-12-01', end: '2027-01-15' },
+    { no: 'BR116', orig: 'TPE', dest: 'CTS', dep: '11:30', arr: '15:40', arrPlus: 0, days: [0, 6], start: '2027-01-16', end: '2027-03-10' },
+    { no: 'BR166', orig: 'TPE', dest: 'CTS', dep: '08:00', arr: '12:10', arrPlus: 1, days: [0, 1, 2, 3, 4, 5, 6], start: '2026-12-10', end: '2027-03-10' }
+  ], TODAY, '2027-03-10');
+  assert.equal(routes.length, 1);
+  assert.equal(routes[0].orig, 'TPE');
+  assert.equal(routes[0].dest, 'CTS');
+  assert.deepEqual(routes[0].rows.map(function (row) { return row.no + ' ' + row.dep; }), ['BR166 08:00', 'BR116 10:00', 'BR116 11:30']);
+  assert.equal(routes[0].rows[0].showDates, false);
+  assert.equal(routes[0].rows[0].arrPlus, 1);
+  assert.equal(routes[0].rows[1].showDates, true);
+  assert.equal(L.shortRange(routes[0].rows[1].start, routes[0].rows[1].end), '12/10–1/15');
+  assert.equal(L.shortRange(routes[0].rows[2].start, routes[0].rows[2].end), '1/16–3/10');
 });
