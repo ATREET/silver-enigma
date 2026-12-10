@@ -3,6 +3,13 @@
   'use strict';
   var RELEASES = [
     {
+      version: '1.9',
+      date: '2026-12-11',
+      notes: [
+        '有新版時會自動更新，不用再手動清除'
+      ]
+    },
+    {
       version: '1.8',
       date: '2026-12-11',
       notes: [

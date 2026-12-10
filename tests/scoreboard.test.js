@@ -173,13 +173,14 @@ test('merge keeps newest event by uuid and newest settings', function () {
 });
 
 test('version history lists the newest release first', function () {
-  assert.strictEqual(V.current, '1.8');
+  assert.strictEqual(V.current, '1.9');
   assert.strictEqual(V.history[0].version, V.current);
-  assert.strictEqual(V.history[0].date, '2026-12-02');
-  assert.deepStrictEqual(V.history.map(function (row) { return row.version; }), ['1.8', '1.7', '1.6', '1.5', '1.4', '1.3', '1.2', '1.1', '1.0']);
-  assert.ok(V.history[0].notes.join('').indexOf('橫向') !== -1);
+  assert.strictEqual(V.history[0].date, '2026-12-11');
+  assert.ok(V.history[0].notes.join('').indexOf('自動更新') !== -1);
+  assert.deepStrictEqual(V.history.map(function (row) { return row.version; }), ['1.9', '1.8', '1.7', '1.6', '1.5', '1.4', '1.3', '1.2', '1.1', '1.0']);
+  assert.ok(V.history[1].notes.join('').indexOf('橫向') !== -1);
   V.history.forEach(function (row) {
-    assert.ok(row.date === '2026-12-01' || row.date === '2026-12-02');
+    assert.ok(row.date === '2026-12-01' || row.date === '2026-12-02' || row.date === '2026-12-11');
     assert.ok(row.notes.length > 0);
   });
 });

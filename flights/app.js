@@ -504,6 +504,31 @@
     list.addEventListener('click', pick);
   }
 
+  function watchUpdates(script, scope) {
+    if (!('serviceWorker' in navigator)) return;
+    var reloadKey = 'sw-reload:' + scope;
+    var hadController = !!navigator.serviceWorker.controller;
+    navigator.serviceWorker.addEventListener('controllerchange', function () {
+      if (!hadController) {
+        hadController = true;
+        return;
+      }
+      if (sessionStorage.getItem(reloadKey) === '1') {
+        sessionStorage.removeItem(reloadKey);
+        return;
+      }
+      sessionStorage.setItem(reloadKey, '1');
+      window.location.reload();
+    });
+    navigator.serviceWorker.register(script, { scope: scope, updateViaCache: 'none' }).then(function (reg) {
+      function check() { reg.update().catch(function () {}); }
+      check();
+      document.addEventListener('visibilitychange', function () {
+        if (document.visibilityState === 'visible') check();
+      });
+    }).catch(function () {});
+  }
+
   function boot() {
     document.getElementById('ver').textContent = '版本 ' + V.current + ' · ' + V.history[0].date;
     document.getElementById('notes').innerHTML = V.history.map(function (rel) {
@@ -600,9 +625,7 @@
       state.dataset = null;
       paint();
     });
-    if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(function () {});
-    }
+    watchUpdates('./sw.js', './');
   }
 
   boot();
