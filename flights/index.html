@@ -7,7 +7,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="航班">
-<meta name="theme-color" content="#0b4f7a">
+<meta name="theme-color" content="#003580">
 <meta name="format-detection" content="telephone=no">
 <title>航班查詢</title>
 <link rel="manifest" href="manifest.webmanifest">
@@ -20,52 +20,52 @@
   <h1>航班查詢</h1>
   <p id="meta">正在讀取班表…</p>
   <p id="banner" hidden></p>
-  <div class="seg" id="months" role="group" aria-label="查詢月數">
-    <button type="button" data-m="3" class="on" aria-pressed="true">3 個月</button>
-    <button type="button" data-m="6" aria-pressed="false">6 個月</button>
-  </div>
 </header>
-<div class="layout">
+<div class="search" id="search">
+  <button type="button" id="summaryBar" class="summary-bar" hidden></button>
   <form id="filters">
-    <fieldset>
-      <legend>航空公司</legend>
+    <label class="field">
+      <span class="ico" aria-hidden="true">
+        <svg viewBox="0 0 24 24"><path d="M3 17l6-2 4 4 8-12-3-1-6 6-5-2-4 7z"/></svg>
+      </span>
+      <span class="lab">出發地</span>
+      <input id="origin" type="search" enterkeyhint="search" autocomplete="off" autocapitalize="characters" placeholder="城市、機場或 TPE">
+    </label>
+    <label class="field">
+      <span class="ico" aria-hidden="true">
+        <svg viewBox="0 0 24 24"><path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6a2.5 2.5 0 0 1 0 5.5z"/></svg>
+      </span>
+      <span class="lab">目的地 / 區域</span>
+      <input id="dest" type="search" enterkeyhint="search" autocomplete="off" autocapitalize="characters" placeholder="城市、機場或日本">
+    </label>
+    <details class="fold" id="airFold">
+      <summary><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 16l16-6-2-.6-5 2.2L8 8 6.2 9.2 10 13l-2.4 1.2L6 13.2 4.6 14z"/></svg></span><span id="airSum">航空公司 · 全部航空</span></summary>
       <div class="chips" id="airlines"></div>
       <button type="button" id="airAll">全部航空</button>
-    </fieldset>
-    <label for="region">目標區域</label>
-    <select id="region"></select>
-    <label for="airport">城市或機場（中文、英文或 IATA）</label>
-    <input id="airport" type="search" enterkeyhint="search" autocomplete="off" autocapitalize="off" placeholder="例如 東京、Tokyo、NRT">
-    <label for="tw">台灣出發機場</label>
-    <select id="tw"></select>
-    <div class="row">
-      <div><label for="dateFrom">日期起</label><input id="dateFrom" type="date"></div>
-      <div><label for="dateTo">日期迄</label><input id="dateTo" type="date"></div>
-    </div>
-    <div class="row">
-      <div><label for="depFrom">起飛從</label><input id="depFrom" type="time"></div>
-      <div><label for="depTo">起飛到</label><input id="depTo" type="time"></div>
-    </div>
-    <div class="row">
-      <div><label for="arrFrom">抵達從</label><input id="arrFrom" type="time"></div>
-      <div><label for="arrTo">抵達到</label><input id="arrTo" type="time"></div>
-    </div>
-    <div class="row">
-      <div>
-        <label for="sort">排序</label>
-        <select id="sort"><option value="time">起飛時間</option><option value="number">航班號碼</option></select>
+    </details>
+    <details class="fold" id="timeFold">
+      <summary><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zm1 9.4l4 2.2-.9 1.6L11 13V7h2z"/></svg></span><span id="timeSum">出發 / 抵達時間 · 任何時間</span></summary>
+      <div class="row">
+        <div><span>起飛從</span><input id="depFrom" type="time" aria-label="起飛從"></div>
+        <div><span>起飛到</span><input id="depTo" type="time" aria-label="起飛到"></div>
       </div>
-      <div>
-        <label for="view">呈現</label>
-        <select id="view"><option value="schedule">班表</option><option value="date">依日期</option></select>
+      <div class="row">
+        <div><span>抵達從</span><input id="arrFrom" type="time" aria-label="抵達從"></div>
+        <div><span>抵達到</span><input id="arrTo" type="time" aria-label="抵達到"></div>
       </div>
-    </div>
+    </details>
+    <details class="fold" id="dateFold">
+      <summary><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 3h2v2h6V3h2v2h3v16H4V5h3V3zm11 8H6v8h12v-8z"/></svg></span><span id="dateSum">日期 · 未來 3 個月</span></summary>
+      <div class="row">
+        <div><span>日期起</span><input id="dateFrom" type="date" aria-label="日期起"></div>
+        <div><span>日期迄</span><input id="dateTo" type="date" aria-label="日期迄"></div>
+      </div>
+    </details>
+    <button type="submit" class="go">搜尋</button>
   </form>
-  <section>
-    <p id="summary"></p>
-    <div id="results"></div>
-  </section>
 </div>
+<p id="count"></p>
+<div id="results"></div>
 <footer>
   <p id="ver"></p>
   <p>資料來源是交通部運輸資料流通服務平臺（TDX）的航空定期時刻表。時間是當地時間。貨機只在來源有標註時排除。</p>
