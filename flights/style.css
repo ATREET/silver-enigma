@@ -206,14 +206,15 @@ button { cursor: pointer; }
   padding: 10px 28px 10px 0;
   position: relative;
 }
-.route-head::after, .flight-head::after {
+.route-head::after {
   content: "▸";
   position: absolute;
   right: 0;
   top: 16px;
   color: var(--blue);
 }
-.route.open .route-head::after, .flight.open .flight-head::after { content: "▾"; }
+.route.open .route-head::after { content: "▾"; }
+.kinds { margin-left: auto; color: var(--muted); font-size: 13px; font-weight: 700; white-space: nowrap; }
 .route-head h2 { font-size: 22px; }
 .route-head h2 span { color: var(--blue); padding: 0 6px; }
 .cities { display: block; margin-top: 2px; color: var(--muted); font-size: 13px; font-weight: 400; }

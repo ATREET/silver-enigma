@@ -317,12 +317,26 @@
       html += '<span class="cities">' + esc(city(route.orig)) + ' → ' + esc(city(route.dest)) + '</span>';
       html += '<span class="route-count">' + groups.length + ' 班</span></button><div class="route-body">';
       groups.forEach(function (group) {
+        var al = group.al ? ' al-' + group.al : '';
+        if (group.patterns.length < 2) {
+          var only = group.patterns[0];
+          html += '<article class="flight flat' + al + '"><div class="flight-head">';
+          html += '<div class="line"><b>' + esc(group.no) + '</b><span class="when">' + esc(clock(only.dep, only.depPlus)) + '–' + esc(clock(only.arr, only.arrPlus)) + '</span></div>';
+          html += daysHtml(only.days, false);
+          if (!L.coversRange(only, found.from, found.to)) html += '<p class="range">' + esc(L.shortRange(only.start, only.end)) + '</p>';
+          html += '</div></article>';
+          return;
+        }
         var flightKey = routeKey + '|' + group.no;
         var flightOn = !!state.flightOpen[flightKey];
-        var al = group.al ? ' al-' + group.al : '';
+        var sameTime = group.patterns.every(function (row) {
+          return row.dep === group.summary.dep && row.arr === group.summary.arr && row.arrPlus === group.summary.arrPlus && row.depPlus === group.summary.depPlus;
+        });
         html += '<article class="flight' + al + (flightOn ? ' open' : '') + '">';
         html += '<button type="button" class="flight-head" data-flight="' + esc(flightKey) + '" aria-expanded="' + (flightOn ? 'true' : 'false') + '">';
-        html += '<b>' + esc(group.no) + '</b><span class="when">' + esc(clock(group.summary.dep, group.summary.depPlus)) + '–' + esc(clock(group.summary.arr, group.summary.arrPlus)) + '</span>';
+        html += '<div class="line"><b>' + esc(group.no) + '</b>';
+        if (sameTime) html += '<span class="when">' + esc(clock(group.summary.dep, group.summary.depPlus)) + '–' + esc(clock(group.summary.arr, group.summary.arrPlus)) + '</span>';
+        html += '<span class="kinds">' + group.patterns.length + ' 種班期 ' + (flightOn ? '▾' : '▸') + '</span></div>';
         html += daysHtml(group.union, true);
         html += '</button><div class="patterns">';
         group.patterns.forEach(function (row) {
@@ -361,7 +375,7 @@
     var buttons = document.querySelectorAll('[data-route]');
     Array.prototype.forEach.call(buttons, function (btn) {
       var routeKey = btn.getAttribute('data-route');
-      state.routeOpen[routeKey] = true;
+      state.routeOpen[routeKey] = open;
       var body = btn.parentNode.querySelectorAll('[data-flight]');
       Array.prototype.forEach.call(body, function (flight) {
         state.flightOpen[flight.getAttribute('data-flight')] = open;

@@ -22,11 +22,11 @@ function raw(over) {
   }, over);
 }
 
-test('version is 1.4 on 2026-12-10', function () {
-  assert.equal(V.current, '1.4');
+test('version is 1.5 on 2026-12-10', function () {
+  assert.equal(V.current, '1.5');
   assert.equal(V.history[0].date, '2026-12-10');
-  assert.equal(V.history[0].version, '1.4');
-  assert.equal(V.history[1].version, '1.3');
+  assert.equal(V.history[0].version, '1.5');
+  assert.equal(V.history[1].version, '1.4');
 });
 
 test('rate limit waits use Retry-After, otherwise 15 then 30 then 60 seconds', function () {
@@ -60,6 +60,8 @@ test('search menus follow airports in the data and the date cap', function () {
   assert.equal(L.airportMatchesFilter(L.airport('CTS'), 'cts'), true);
   assert.equal(L.airportMatchesFilter(L.airport('CTS'), 'sapporo'), true);
   assert.equal(L.airportMatchesFilter(L.airport('NRT'), '札'), false);
+  assert.equal(L.coversRange({ start: '2026-12-10', end: '2027-01-10' }, '2026-12-10', '2027-01-10'), true);
+  assert.equal(L.coversRange({ start: '2026-12-15', end: '2027-01-05' }, '2026-12-10', '2027-01-10'), false);
   const limit = L.searchLimit('2026-12-10', '2027-03-28');
   assert.deepEqual(limit, { min: '2026-12-10', max: '2027-03-10', from: '2026-12-10', to: '2027-01-10' });
   const short = L.searchLimit('2026-12-10', '2026-12-20');

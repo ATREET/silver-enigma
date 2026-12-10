@@ -523,6 +523,11 @@
     return { total: total, groups: groups, truncated: total > shown };
   }
 
+  function coversRange(row, from, to) {
+    if (!row || !from || !to) return true;
+    return row.start <= from && row.end >= to;
+  }
+
   function shortRange(start, end) {
     function md(ymdValue) {
       var p = parts(ymdValue);
@@ -637,6 +642,7 @@
     groupDepartures: groupDepartures,
     groupRoutes: groupRoutes,
     shortRange: shortRange,
+    coversRange: coversRange,
     dayLabel: dayLabel,
     formatDate: formatDate,
     airlineName: airlineName,
