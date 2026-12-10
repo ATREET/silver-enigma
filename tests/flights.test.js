@@ -22,11 +22,11 @@ function raw(over) {
   }, over);
 }
 
-test('version is 1.3 on 2026-12-10', function () {
-  assert.equal(V.current, '1.3');
+test('version is 1.4 on 2026-12-10', function () {
+  assert.equal(V.current, '1.4');
   assert.equal(V.history[0].date, '2026-12-10');
-  assert.equal(V.history[0].version, '1.3');
-  assert.equal(V.history[1].version, '1.2');
+  assert.equal(V.history[0].version, '1.4');
+  assert.equal(V.history[1].version, '1.3');
 });
 
 test('rate limit waits use Retry-After, otherwise 15 then 30 then 60 seconds', function () {
@@ -56,6 +56,10 @@ test('search menus follow airports in the data and the date cap', function () {
   assert.deepEqual(L.searchRegions(dataset).map(function (r) { return r.name; }), ['日本', '南亞/中東', '國內']);
   assert.deepEqual(L.departureAirports(dataset).map(function (a) { return a.iata; }), ['TPE', 'TSA', 'KHH', 'DXB', 'NRT']);
   assert.deepEqual(L.airportsForRegion(dataset, 'jp').map(function (a) { return a.iata; }), ['NRT']);
+  assert.equal(L.airportMatchesFilter(L.airport('CTS'), '札'), true);
+  assert.equal(L.airportMatchesFilter(L.airport('CTS'), 'cts'), true);
+  assert.equal(L.airportMatchesFilter(L.airport('CTS'), 'sapporo'), true);
+  assert.equal(L.airportMatchesFilter(L.airport('NRT'), '札'), false);
   const limit = L.searchLimit('2026-12-10', '2027-03-28');
   assert.deepEqual(limit, { min: '2026-12-10', max: '2027-03-10', from: '2026-12-10', to: '2027-01-10' });
   const short = L.searchLimit('2026-12-10', '2026-12-20');

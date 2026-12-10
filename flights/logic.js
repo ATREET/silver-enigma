@@ -376,6 +376,14 @@
     return false;
   }
 
+  function airportMatchesFilter(ap, query) {
+    var q = String(query || '').trim().toLowerCase();
+    if (!q) return true;
+    return ap.iata.toLowerCase().indexOf(q) !== -1 ||
+      ap.zh.toLowerCase().indexOf(q) !== -1 ||
+      ap.en.toLowerCase().indexOf(q) !== -1;
+  }
+
   function matchesAirportQuery(flight, query, extras) {
     if (!query || !String(query).trim()) return true;
     return airportMatchesQuery(airport(flight.orig, extras), query) ||
@@ -620,6 +628,7 @@
     buildDataset: buildDataset,
     coverageOf: coverageOf,
     airport: airport,
+    airportMatchesFilter: airportMatchesFilter,
     matchesRegion: matchesRegion,
     operatesOn: operatesOn,
     operatingDates: operatingDates,

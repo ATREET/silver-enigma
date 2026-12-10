@@ -33,16 +33,6 @@
     return /^[a-zA-Z]{3}$/.test(t) ? t.toUpperCase() : t;
   }
 
-  function placeQuery(text) {
-    var q = String(text || '').trim();
-    if (!q) return { region: '', airport: '' };
-    var lower = q.toLowerCase();
-    for (var i = 0; i < L.REGIONS.length; i++) {
-      if (L.REGIONS[i].name === q || L.REGIONS[i].id === lower) return { region: L.REGIONS[i].id, airport: '' };
-    }
-    return { region: '', airport: q };
-  }
-
   function regionName(id) {
     for (var i = 0; i < L.REGIONS.length; i++) if (L.REGIONS[i].id === id) return L.REGIONS[i].name;
     return id;
@@ -70,21 +60,29 @@
     return parts.join(' ');
   }
 
+  var picked = { origin: null, dest: null };
+
+  function comboQuery(which) {
+    var input = document.getElementById(which);
+    var text = input ? input.value.trim() : '';
+    var choice = picked[which];
+    if (choice && text === choice.label) return choice.iata;
+    return text;
+  }
+
   function summaryLine() {
-    var typedDest = placeQuery(state.destText);
-    var to = codeish(state.destText) || state.dest || (state.region ? regionName(state.region) : '') || (typedDest.region ? regionName(typedDest.region) : '') || '任何目的地';
-    var from = codeish(state.originText) || state.origin || '任何出發地';
+    var from = codeish(comboQuery('origin')) || '任何出發地';
+    var dest = codeish(comboQuery('dest'));
+    var to = dest || (state.region ? regionName(state.region) : '') || '任何目的地';
     var line = from + ' → ' + to + ' · ' + airlineText() + ' · ' + L.shortRange(state.dateFrom, state.dateTo);
     if (timeText() !== '任何時間') line += ' · ' + timeText();
     return line;
   }
 
   function readForm() {
-    state.origin = document.getElementById('origin').value;
-    state.originText = document.getElementById('originText').value;
+    state.origin = comboQuery('origin');
+    state.dest = comboQuery('dest');
     state.region = document.getElementById('region').value;
-    state.dest = document.getElementById('dest').value;
-    state.destText = document.getElementById('destText').value;
     state.dateFrom = document.getElementById('dateFrom').value;
     state.dateTo = document.getElementById('dateTo').value;
     state.depFrom = document.getElementById('depFrom').value;
@@ -96,13 +94,12 @@
   }
 
   function query() {
-    var typedDest = placeQuery(state.destText);
     return {
       today: L.taipeiToday(),
       airlines: selectedAirlines(),
-      originQuery: state.originText.trim() || state.origin,
-      destQuery: typedDest.airport || state.dest,
-      region: state.region || typedDest.region,
+      originQuery: state.origin,
+      destQuery: state.dest,
+      region: state.region,
       dateFrom: state.dateFrom,
       dateTo: state.dateTo,
       depFrom: state.depFrom,
@@ -112,16 +109,56 @@
     };
   }
 
-  function optionHtml(ap) {
-    return '<option value="' + esc(ap.iata) + '">' + esc(ap.zh) + ' ' + esc(ap.iata) + '</option>';
+  function portsFor(which) {
+    if (!state.dataset) return [];
+    if (which === 'origin') return L.departureAirports(state.dataset);
+    return L.airportsForRegion(state.dataset, document.getElementById('region').value);
   }
 
-  function fillOrigin() {
-    var el = document.getElementById('origin');
-    var current = el.value;
-    var ports = state.dataset ? L.departureAirports(state.dataset) : [];
-    el.innerHTML = '<option value="">不限出發地</option>' + ports.map(optionHtml).join('');
-    if (current && el.querySelector('option[value="' + current + '"]')) el.value = current;
+  function portLabel(ap) { return ap.zh + ' ' + ap.iata; }
+
+  function renderCombo(which) {
+    var input = document.getElementById(which);
+    var text = input.value.trim();
+    var choice = picked[which];
+    var filter = choice && text === choice.label ? '' : text;
+    var ports = portsFor(which).filter(function (ap) { return L.airportMatchesFilter(ap, filter); });
+    var html = '<li><button type="button" data-iata="">不限</button></li>';
+    ports.forEach(function (ap) {
+      html += '<li><button type="button" data-iata="' + esc(ap.iata) + '">' + esc(portLabel(ap)) + '</button></li>';
+    });
+    if (!ports.length) html += '<li class="empty-opt">沒有符合的機場</li>';
+    document.getElementById(which + 'List').innerHTML = html;
+    document.getElementById(which + 'Clear').hidden = !text;
+  }
+
+  function closeCombo(which) {
+    var list = document.getElementById(which + 'List');
+    if (!list) return;
+    list.hidden = true;
+    document.getElementById(which).setAttribute('aria-expanded', 'false');
+  }
+
+  function openCombo(which) {
+    closeCombo(which === 'origin' ? 'dest' : 'origin');
+    renderCombo(which);
+    document.getElementById(which + 'List').hidden = false;
+    document.getElementById(which).setAttribute('aria-expanded', 'true');
+  }
+
+  function chooseCombo(which, iata) {
+    var input = document.getElementById(which);
+    if (!iata) {
+      picked[which] = null;
+      input.value = '';
+    } else {
+      var ap = L.airport(iata, state.dataset && state.dataset.airports);
+      picked[which] = { iata: ap.iata, label: portLabel(ap) };
+      input.value = picked[which].label;
+    }
+    closeCombo(which);
+    document.getElementById(which + 'Clear').hidden = !input.value;
+    readForm();
   }
 
   function fillRegions() {
@@ -131,15 +168,6 @@
     el.innerHTML = '<option value="">不限區域</option>' + regions.map(function (r) {
       return '<option value="' + esc(r.id) + '">' + esc(r.name) + '</option>';
     }).join('');
-    if (current && el.querySelector('option[value="' + current + '"]')) el.value = current;
-  }
-
-  function fillDest() {
-    var el = document.getElementById('dest');
-    var current = el.value;
-    var region = document.getElementById('region').value;
-    var ports = state.dataset ? L.airportsForRegion(state.dataset, region) : [];
-    el.innerHTML = '<option value="">不限目的地</option>' + ports.map(optionHtml).join('');
     if (current && el.querySelector('option[value="' + current + '"]')) el.value = current;
   }
 
@@ -342,6 +370,36 @@
     paint();
   }
 
+  function bindCombo(which) {
+    var input = document.getElementById(which);
+    input.addEventListener('focus', function () {
+      openCombo(which);
+    });
+    input.addEventListener('input', function () {
+      if (picked[which] && input.value.trim() !== picked[which].label) picked[which] = null;
+      openCombo(which);
+    });
+    input.addEventListener('keydown', function (ev) {
+      if (ev.key !== 'Enter') return;
+      var list = document.getElementById(which + 'List');
+      if (list.hidden) return;
+      var first = list.querySelector('button[data-iata]:not([data-iata=""])');
+      if (!first) return;
+      ev.preventDefault();
+      chooseCombo(which, first.getAttribute('data-iata'));
+    });
+    document.getElementById(which + 'Clear').addEventListener('click', function () {
+      chooseCombo(which, '');
+      input.focus();
+    });
+    document.getElementById(which + 'List').addEventListener('pointerdown', function (ev) {
+      var btn = ev.target.closest('button');
+      if (!btn) return;
+      ev.preventDefault();
+      chooseCombo(which, btn.getAttribute('data-iata'));
+    });
+  }
+
   function boot() {
     document.getElementById('ver').textContent = '版本 ' + V.current + ' · ' + V.history[0].date;
     document.getElementById('notes').innerHTML = V.history.map(function (rel) {
@@ -354,8 +412,8 @@
     }).join('');
     applyDates(true);
     fillRegions();
-    fillOrigin();
-    fillDest();
+    bindCombo('origin');
+    bindCombo('dest');
     document.getElementById('filters').addEventListener('submit', function (ev) {
       ev.preventDefault();
       state.searched = true;
@@ -382,10 +440,17 @@
       readForm();
     });
     document.getElementById('region').addEventListener('change', function () {
-      fillDest();
+      var choice = picked.dest;
+      if (choice && !portsFor('dest').some(function (ap) { return ap.iata === choice.iata; })) chooseCombo('dest', '');
+      if (!document.getElementById('destList').hidden) renderCombo('dest');
       readForm();
     });
     document.getElementById('filters').addEventListener('input', readForm);
+    document.addEventListener('pointerdown', function (ev) {
+      if (ev.target.closest('.combo')) return;
+      closeCombo('origin');
+      closeCombo('dest');
+    });
     document.getElementById('expandAll').addEventListener('click', function () { setAll(true); });
     document.getElementById('collapseAll').addEventListener('click', function () { setAll(false); });
     document.getElementById('results').addEventListener('click', function (ev) {
@@ -411,8 +476,6 @@
     loadJson('data/schedule.json').then(function (data) {
       state.dataset = data;
       fillRegions();
-      fillOrigin();
-      fillDest();
       applyDates(false);
       paint();
     }).catch(function () {

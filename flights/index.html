@@ -24,14 +24,17 @@
 <div class="search" id="search">
   <button type="button" id="summaryBar" class="summary-bar" hidden></button>
   <form id="filters">
-    <label class="field">
+    <div class="field combo" id="originBox">
       <span class="ico" aria-hidden="true">
         <svg viewBox="0 0 24 24"><path d="M3 17l6-2 4 4 8-12-3-1-6 6-5-2-4 7z"/></svg>
       </span>
-      <span class="lab">出發地</span>
-      <select id="origin"></select>
-      <input id="originText" type="search" enterkeyhint="search" autocomplete="off" autocapitalize="characters" placeholder="或輸入城市、機場代碼">
-    </label>
+      <span class="lab" id="originLab">出發地</span>
+      <div class="combo-line">
+        <input id="origin" type="text" enterkeyhint="done" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="城市或機場" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="originList" aria-labelledby="originLab">
+        <button type="button" class="clear" id="originClear" hidden aria-label="清除出發地">×</button>
+      </div>
+      <ul id="originList" class="combo-list" role="listbox" hidden></ul>
+    </div>
     <label class="field">
       <span class="ico" aria-hidden="true">
         <svg viewBox="0 0 24 24"><path d="M4 6h16v2H4zm2 5h12v2H6zm3 5h6v2H9z"/></svg>
@@ -39,14 +42,17 @@
       <span class="lab">區域</span>
       <select id="region"></select>
     </label>
-    <label class="field">
+    <div class="field combo" id="destBox">
       <span class="ico" aria-hidden="true">
         <svg viewBox="0 0 24 24"><path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6a2.5 2.5 0 0 1 0 5.5z"/></svg>
       </span>
-      <span class="lab">目的地</span>
-      <select id="dest"></select>
-      <input id="destText" type="search" enterkeyhint="search" autocomplete="off" autocapitalize="characters" placeholder="或輸入城市、機場代碼">
-    </label>
+      <span class="lab" id="destLab">目的地</span>
+      <div class="combo-line">
+        <input id="dest" type="text" enterkeyhint="done" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="城市或機場" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="destList" aria-labelledby="destLab">
+        <button type="button" class="clear" id="destClear" hidden aria-label="清除目的地">×</button>
+      </div>
+      <ul id="destList" class="combo-list" role="listbox" hidden></ul>
+    </div>
     <div class="field dates">
       <span class="ico" aria-hidden="true">
         <svg viewBox="0 0 24 24"><path d="M7 3h2v2h6V3h2v2h3v16H4V5h3V3zm11 8H6v8h12v-8z"/></svg>
