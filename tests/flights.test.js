@@ -22,11 +22,29 @@ function raw(over) {
   }, over);
 }
 
-test('version is 1.6 on 2026-12-10', function () {
-  assert.equal(V.current, '1.6');
+test('version is 1.7 on 2026-12-10', function () {
+  assert.equal(V.current, '1.7');
   assert.equal(V.history[0].date, '2026-12-10');
-  assert.equal(V.history[0].version, '1.6');
-  assert.equal(V.history[1].version, '1.5');
+  assert.equal(V.history[0].version, '1.7');
+  assert.equal(V.history[1].version, '1.6');
+});
+
+test('a timetable older than 48 hours is stale, in Taiwan time', function () {
+  var now = new Date('2026-12-10T12:00:00Z');
+  var recent = L.scheduleFreshness('2026-12-10T10:00:00Z', now, false);
+  assert.equal(recent.stale, false);
+  assert.equal(recent.updated, '2026-12-10 18:00');
+  var exact = L.scheduleFreshness('2026-12-08T12:00:00Z', now, false);
+  assert.equal(exact.stale, false);
+  var old = L.scheduleFreshness('2026-12-08T11:00:00Z', now, false);
+  assert.equal(old.stale, true);
+  assert.equal(old.days, 2);
+  assert.equal(old.updated, '2026-12-08 19:00');
+  var missing = L.scheduleFreshness(null, now, false);
+  assert.equal(missing.stale, true);
+  assert.equal(missing.missing, true);
+  var sample = L.scheduleFreshness(null, now, true);
+  assert.equal(sample.stale, false);
 });
 
 test('rate limit waits use Retry-After, otherwise 15 then 30 then 60 seconds', function () {

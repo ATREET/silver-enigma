@@ -68,6 +68,40 @@
     return fmt.format(now || new Date());
   }
 
+  function taipeiPart(date, type) {
+    var fmt = new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'Asia/Taipei',
+      year: 'numeric', month: '2-digit', day: '2-digit',
+      hour: '2-digit', minute: '2-digit', hourCycle: 'h23'
+    });
+    var parts = fmt.formatToParts(date);
+    for (var i = 0; i < parts.length; i++) if (parts[i].type === type) return parts[i].value;
+    return '';
+  }
+
+  function taipeiDateTime(value) {
+    var date = value instanceof Date ? value : new Date(value);
+    if (!value || isNaN(date.getTime())) return '';
+    var hour = taipeiPart(date, 'hour');
+    if (hour === '24') hour = '00';
+    return taipeiPart(date, 'year') + '-' + taipeiPart(date, 'month') + '-' + taipeiPart(date, 'day') + ' ' + hour + ':' + taipeiPart(date, 'minute');
+  }
+
+  function scheduleFreshness(generatedAt, now, sample) {
+    var nowDate = now instanceof Date ? now : new Date(now || Date.now());
+    if (sample) return { stale: false, days: 0, updated: generatedAt ? taipeiDateTime(generatedAt) : '', missing: false };
+    if (!generatedAt) return { stale: true, days: null, updated: '', missing: true };
+    var then = new Date(generatedAt);
+    if (isNaN(then.getTime())) return { stale: true, days: null, updated: '', missing: true };
+    var age = nowDate.getTime() - then.getTime();
+    return {
+      stale: age > 48 * 60 * 60 * 1000,
+      days: Math.floor(age / (24 * 60 * 60 * 1000)),
+      updated: taipeiDateTime(then),
+      missing: false
+    };
+  }
+
   function addDays(ymd, n) {
     var p = parts(ymd);
     var dt = new Date(Date.UTC(p.y, p.m - 1, p.d + n));
@@ -620,6 +654,8 @@
     departureAirports: departureAirports,
     searchLimit: searchLimit,
     taipeiToday: taipeiToday,
+    taipeiDateTime: taipeiDateTime,
+    scheduleFreshness: scheduleFreshness,
     addDays: addDays,
     addMonths: addMonths,
     weekday: weekday,
