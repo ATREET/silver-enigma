@@ -1,0 +1,133 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const L = require('../flights/logic.js');
+const V = require('../flights/version.js');
+const fetchScript = require('../flights/scripts/fetch.js');
+
+const TODAY = '2026-12-10';
+
+function raw(over) {
+  return Object.assign({
+    AirlineID: 'CI',
+    FlightNumber: 'CI100',
+    DepartureAirportID: 'TPE',
+    ArrivalAirportID: 'NRT',
+    DepartureTime: '08:10',
+    ArrivalTime: '12:05',
+    ScheduleStartDate: '2026-10-25T00:00:00+08:00',
+    ScheduleEndDate: '2027-03-27T00:00:00+08:00',
+    Monday: true, Tuesday: true, Wednesday: true, Thursday: true, Friday: true, Saturday: true, Sunday: true,
+    CodeShare: [],
+    Terminal: '2'
+  }, over);
+}
+
+test('version is 1.0 on 2026-12-10', function () {
+  assert.equal(V.current, '1.0');
+  assert.equal(V.history[0].date, '2026-12-10');
+  assert.equal(V.history[0].version, '1.0');
+});
+
+test('secrets skip when either key is missing', function () {
+  assert.equal(fetchScript.shouldSkip({}), true);
+  assert.equal(fetchScript.shouldSkip({ TDX_CLIENT_ID: 'abc', TDX_CLIENT_SECRET: '' }), true);
+  assert.equal(fetchScript.shouldSkip({ TDX_CLIENT_ID: 'abc', TDX_CLIENT_SECRET: 'secret' }), false);
+});
+
+test('calendar windows and weekday of 2026-12-10', function () {
+  assert.equal(L.weekday('2026-12-10'), 4);
+  assert.equal(L.addMonths('2026-12-10', 3), '2027-03-10');
+  assert.equal(L.addMonths('2026-12-10', 6), '2027-06-10');
+  assert.equal(L.addMonths('2026-01-31', 1), '2026-02-28');
+  assert.equal(L.addMonths('2028-01-31', 1), '2028-02-29');
+  assert.deepEqual(L.windowBounds(TODAY, 3), { start: TODAY, end: '2027-03-10' });
+  assert.deepEqual(L.windowBounds(TODAY, 6), { start: TODAY, end: '2027-06-10' });
+});
+
+test('expands operating days inside the schedule and the query', function () {
+  const flight = L.normalizeSchedules([raw({
+    AirlineID: 'BR',
+    FlightNumber: 'BR12',
+    ArrivalAirportID: 'SFO',
+    Monday: true, Tuesday: false, Wednesday: true, Thursday: false, Friday: true, Saturday: false, Sunday: false
+  })], { today: TODAY, horizon: '2027-06-10' })[0];
+  assert.deepEqual(L.operatingDates(flight, '2026-12-10', '2026-12-16'), ['2026-12-11', '2026-12-14', '2026-12-16']);
+  assert.equal(L.operatesOn(flight, '2026-12-10'), false);
+  assert.equal(L.operatesOn(flight, '2027-03-28'), false);
+  assert.equal(L.dayLabel(flight.days), '週一三五');
+});
+
+test('normalize keeps target airlines, codeshare, aircraft and drops cargo', function () {
+  const supplements = L.collectSupplements([
+    { AirlineID: 'CI', FlightNumber: '5101', IsCargo: 1, DepartureAirport: { AirportID: 'TPE' }, ArrivalAirport: { AirportID: 'HKG' } },
+    { AirlineID: 'CI', FlightNumber: '100', IsCargo: 0, AircraftType: '359', DepartureAirport: { AirportID: 'TPE' }, ArrivalAirport: { AirportID: 'NRT' } }
+  ]);
+  const flights = L.normalizeSchedules([
+    raw({ CodeShare: [{ AirlineID: 'AE', FlightNumber: '1001' }] }),
+    raw({ AirlineID: 'AA', FlightNumber: 'AA1', ArrivalAirportID: 'LAX' }),
+    raw({ AirlineID: 'CI', FlightNumber: 'CI5101', DepartureTime: '02:00', ArrivalAirportID: 'HKG' }),
+    raw({ ScheduleEndDate: '2026-12-01T00:00:00+08:00', FlightNumber: 'CI9' }),
+    { AirlineID: 'AE', FlightNumber: '331', DepartureAirportID: 'TSA', ArrivalAirportID: 'KHH', DepartureTime: '09:00', ArrivalTime: '10:15', IsCargo: 1, ScheduleStartDate: '2026-10-25', ScheduleEndDate: '2027-03-27', Monday: true }
+  ], { today: TODAY, horizon: '2027-06-10', cargo: supplements.cargo, aircraft: supplements.aircraft });
+  assert.deepEqual(flights.map(function (f) { return f.no; }), ['CI100']);
+  assert.equal(flights[0].aircraft, '359');
+  assert.deepEqual(flights[0].codeshare, ['AE1001']);
+  assert.equal(flights[0].terminal, '2');
+  assert.equal(L.isCargoNumber('CI5101', supplements.cargo), true);
+  assert.equal(L.regionForNationality('日本'), 'jp');
+});
+
+test('filters combine airline, region, airport, Taiwan departure, date and time', function () {
+  const dataset = L.buildDataset({
+    flights: L.normalizeSchedules([
+      raw(),
+      raw({ AirlineID: 'CI', FlightNumber: 'CI101', DepartureAirportID: 'NRT', ArrivalAirportID: 'TPE', DepartureTime: '13:30', ArrivalTime: '17:00' }),
+      raw({ AirlineID: 'BR', FlightNumber: 'BR12', ArrivalAirportID: 'SFO', DepartureTime: '23:40', ArrivalTime: '19:30+1', Monday: true, Tuesday: false, Wednesday: true, Thursday: false, Friday: true, Saturday: false, Sunday: false }),
+      raw({ AirlineID: 'JX', FlightNumber: 'JX802', ArrivalAirportID: 'KIX', DepartureTime: '07:00', ArrivalTime: '10:40' }),
+      raw({ AirlineID: 'IT', FlightNumber: 'IT250', ArrivalAirportID: 'ICN', DepartureTime: '06:20', ArrivalTime: '09:50' }),
+      raw({ AirlineID: 'AE', FlightNumber: 'AE331', DepartureAirportID: 'TSA', ArrivalAirportID: 'KHH', DepartureTime: '09:00', ArrivalTime: '10:15' }),
+      raw({ AirlineID: 'B7', FlightNumber: 'B7805', ArrivalAirportID: 'MZG', DepartureTime: '16:40', ArrivalTime: '17:35' })
+    ], { today: TODAY, horizon: '2027-06-10' }),
+    generatedAt: null,
+    sample: true
+  });
+  assert.equal(dataset.sample, true);
+  assert.equal(dataset.coverageEnd, '2027-03-27');
+
+  const base = { today: TODAY, months: 6 };
+  const japan = L.filterSchedules(dataset, Object.assign({}, base, { region: 'jp' }));
+  assert.deepEqual(japan.flights.map(function (f) { return f.no; }).sort(), ['CI100', 'CI101', 'JX802']);
+  const nea = L.filterSchedules(dataset, Object.assign({}, base, { region: 'nea' }));
+  assert.ok(nea.flights.some(function (f) { return f.no === 'IT250'; }));
+  assert.ok(!nea.flights.some(function (f) { return f.dest === 'SFO'; }));
+  const home = L.filterSchedules(dataset, Object.assign({}, base, { region: 'tw' }));
+  assert.deepEqual(home.flights.map(function (f) { return f.no; }).sort(), ['AE331', 'B7805']);
+
+  assert.equal(L.filterSchedules(dataset, Object.assign({}, base, { airportQuery: '東京' })).flights.length, 2);
+  assert.equal(L.filterSchedules(dataset, Object.assign({}, base, { airportQuery: 'tokyo' })).flights.length, 2);
+  assert.equal(L.filterSchedules(dataset, Object.assign({}, base, { airportQuery: 'nrt' })).flights.length, 2);
+  assert.equal(L.filterSchedules(dataset, Object.assign({}, base, { airportQuery: '高雄' })).flights.length, 1);
+
+  const out = L.filterSchedules(dataset, Object.assign({}, base, { taiwanDepart: 'TPE', airlines: ['BR'], region: 'na' }));
+  assert.deepEqual(out.flights.map(function (f) { return f.no; }), ['BR12']);
+  assert.equal(L.filterSchedules(dataset, Object.assign({}, base, { taiwanDepart: 'TPE' })).flights.some(function (f) { return f.no === 'CI101'; }), false);
+
+  const redEye = L.filterSchedules(dataset, Object.assign({}, base, { depFrom: '22:00', depTo: '02:00' }));
+  assert.deepEqual(redEye.flights.map(function (f) { return f.no; }), ['BR12']);
+  const morning = L.filterSchedules(dataset, Object.assign({}, base, { depFrom: '06:00', depTo: '09:00', airlines: ['JX'] }));
+  assert.deepEqual(morning.flights.map(function (f) { return f.no; }), ['JX802']);
+
+  const slice = L.filterSchedules(dataset, Object.assign({}, base, { dateFrom: '2026-12-11', dateTo: '2026-12-11', airlines: ['BR'] }));
+  assert.equal(slice.departures, 1);
+  const none = L.filterSchedules(dataset, Object.assign({}, base, { dateFrom: '2026-12-10', dateTo: '2026-12-10', airlines: ['BR'] }));
+  assert.equal(none.departures, 0);
+
+  const six = L.filterSchedules(dataset, Object.assign({}, base, { months: 6, airlines: ['CI'] }));
+  assert.equal(six.windowEnd, '2027-06-10');
+  assert.ok(dataset.coverageEnd < six.windowEnd);
+  const byNumber = L.sortFlights(dataset.flights, 'number').map(function (f) { return f.no; });
+  assert.deepEqual(byNumber.slice(0, 3), ['AE331', 'B7805', 'BR12']);
+  const grouped = L.groupDepartures(L.sortFlights(dataset.flights.filter(function (f) { return f.no === 'BR12'; }), 'time'), '2026-12-10', '2026-12-16', 10);
+  assert.equal(grouped.total, 3);
+  assert.deepEqual(grouped.groups.map(function (g) { return g.date; }), ['2026-12-11', '2026-12-14', '2026-12-16']);
+});

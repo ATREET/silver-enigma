@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="航班">
+<meta name="theme-color" content="#0b4f7a">
+<meta name="format-detection" content="telephone=no">
+<title>航班查詢</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="app">
+  <h1>航班查詢</h1>
+  <p id="meta">正在讀取班表…</p>
+  <p id="banner" hidden></p>
+  <div class="seg" id="months" role="group" aria-label="查詢月數">
+    <button type="button" data-m="3" class="on" aria-pressed="true">3 個月</button>
+    <button type="button" data-m="6" aria-pressed="false">6 個月</button>
+  </div>
+</header>
+<div class="layout">
+  <form id="filters">
+    <fieldset>
+      <legend>航空公司</legend>
+      <div class="chips" id="airlines"></div>
+      <button type="button" id="airAll">全部航空</button>
+    </fieldset>
+    <label for="region">目標區域</label>
+    <select id="region"></select>
+    <label for="airport">城市或機場（中文、英文或 IATA）</label>
+    <input id="airport" type="search" enterkeyhint="search" autocomplete="off" autocapitalize="off" placeholder="例如 東京、Tokyo、NRT">
+    <label for="tw">台灣出發機場</label>
+    <select id="tw"></select>
+    <div class="row">
+      <div><label for="dateFrom">日期起</label><input id="dateFrom" type="date"></div>
+      <div><label for="dateTo">日期迄</label><input id="dateTo" type="date"></div>
+    </div>
+    <div class="row">
+      <div><label for="depFrom">起飛從</label><input id="depFrom" type="time"></div>
+      <div><label for="depTo">起飛到</label><input id="depTo" type="time"></div>
+    </div>
+    <div class="row">
+      <div><label for="arrFrom">抵達從</label><input id="arrFrom" type="time"></div>
+      <div><label for="arrTo">抵達到</label><input id="arrTo" type="time"></div>
+    </div>
+    <div class="row">
+      <div>
+        <label for="sort">排序</label>
+        <select id="sort"><option value="time">起飛時間</option><option value="number">航班號碼</option></select>
+      </div>
+      <div>
+        <label for="view">呈現</label>
+        <select id="view"><option value="schedule">班表</option><option value="date">依日期</option></select>
+      </div>
+    </div>
+  </form>
+  <section>
+    <p id="summary"></p>
+    <div id="results"></div>
+  </section>
+</div>
+<footer>
+  <p id="ver"></p>
+  <p>資料來源是交通部運輸資料流通服務平臺（TDX）的航空定期時刻表。時間是當地時間。貨機只在來源有標註時排除。</p>
+  <details>
+    <summary>版本紀錄</summary>
+    <div id="notes"></div>
+  </details>
+  <p>用 Safari「分享 → 加入主畫面」即可像 App 一樣打開。</p>
+</footer>
+<script src="airports.js"></script>
+<script src="logic.js"></script>
+<script src="version.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
