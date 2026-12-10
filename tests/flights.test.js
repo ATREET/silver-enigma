@@ -22,11 +22,27 @@ function raw(over) {
   }, over);
 }
 
-test('version is 1.7 on 2026-12-10', function () {
-  assert.equal(V.current, '1.7');
-  assert.equal(V.history[0].date, '2026-12-10');
-  assert.equal(V.history[0].version, '1.7');
-  assert.equal(V.history[1].version, '1.6');
+test('version is 1.8 on 2026-12-11', function () {
+  assert.equal(V.current, '1.8');
+  assert.equal(V.history[0].date, '2026-12-11');
+  assert.equal(V.history[0].version, '1.8');
+  assert.equal(V.history[1].version, '1.7');
+});
+
+test('destination list keeps only airports flown from the origin, busiest first', function () {
+  var daily = [0, 1, 2, 3, 4, 5, 6];
+  var flights = [
+    { al: 'BR', orig: 'TPE', dest: 'NRT', dep: '08:00', arr: '12:00', days: daily, start: '2026-12-01', end: '2027-01-31' },
+    { al: 'BR', orig: 'TPE', dest: 'CTS', dep: '08:00', arr: '12:00', days: [1], start: '2026-12-01', end: '2027-01-31' },
+    { al: 'CI', orig: 'TPE', dest: 'HND', dep: '09:00', arr: '13:00', days: daily, start: '2026-12-01', end: '2027-01-31' },
+    { al: 'BR', orig: 'KHH', dest: 'FUK', dep: '08:00', arr: '12:00', days: daily, start: '2026-12-01', end: '2027-01-31' }
+  ];
+  var list = L.destinationChoices({ airports: {}, flights: flights }, {
+    today: '2026-12-10', origin: 'TPE', region: 'jp', airlines: ['BR'],
+    dateFrom: '2026-12-10', dateTo: '2027-01-10'
+  });
+  assert.deepEqual(list.map(function (a) { return a.iata; }), ['NRT', 'CTS']);
+  assert.ok(list[0].count > list[1].count);
 });
 
 test('a timetable older than 48 hours is stale, in Taiwan time', function () {

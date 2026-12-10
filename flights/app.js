@@ -113,7 +113,15 @@
   function portsFor(which) {
     if (!state.dataset) return [];
     if (which === 'origin') return L.departureAirports(state.dataset);
-    return L.airportsForRegion(state.dataset, document.getElementById('region').value);
+    readForm();
+    return L.destinationChoices(state.dataset, {
+      today: L.taipeiToday(),
+      origin: state.origin,
+      region: document.getElementById('region').value,
+      airlines: selectedAirlines(),
+      dateFrom: state.dateFrom,
+      dateTo: state.dateTo
+    });
   }
 
   function portLabel(ap) { return ap.zh + ' ' + ap.iata; }
@@ -124,13 +132,41 @@
     var choice = picked[which];
     var filter = choice && text === choice.label ? '' : text;
     var ports = portsFor(which).filter(function (ap) { return L.airportMatchesFilter(ap, filter); });
-    var html = '<li><button type="button" data-iata="">不限</button></li>';
+    var html = '';
+    var regionId = which === 'dest' ? document.getElementById('region').value : '';
+    if (regionId) html += '<li class="combo-head">' + esc(regionName(regionId)) + ' · ' + ports.length + ' 個機場</li>';
+    html += '<li><button type="button" data-iata="">不限</button></li>';
     ports.forEach(function (ap) {
-      html += '<li><button type="button" data-iata="' + esc(ap.iata) + '">' + esc(portLabel(ap)) + '</button></li>';
+      var count = ap.count != null ? '<span class="n">' + ap.count + ' 班</span>' : '';
+      html += '<li><button type="button" class="combo-row" data-iata="' + esc(ap.iata) + '"><span>' + esc(portLabel(ap)) + '</span>' + count + '</button></li>';
     });
     if (!ports.length) html += '<li class="empty-opt">沒有符合的機場</li>';
-    document.getElementById(which + 'List').innerHTML = html;
+    var list = document.getElementById(which + 'List');
+    list.innerHTML = html;
     document.getElementById(which + 'Clear').hidden = !text;
+  }
+
+  function placeList(which) {
+    var anchor = document.getElementById(which).closest('.combo-line');
+    var rect = anchor.getBoundingClientRect();
+    var list = document.getElementById(which + 'List');
+    var vv = window.visualViewport;
+    var viewTop = vv ? vv.offsetTop : 0;
+    var viewHeight = vv ? vv.height : window.innerHeight;
+    var viewBottom = viewTop + viewHeight;
+    var below = viewBottom - rect.bottom - 8;
+    var above = rect.top - viewTop - 8;
+    var maxH = Math.max(160, Math.min(Math.floor(viewHeight * 0.6), Math.max(below, above)));
+    list.style.left = Math.max(8, rect.left) + 'px';
+    list.style.width = Math.max(180, Math.min(rect.width, window.innerWidth - 16)) + 'px';
+    list.style.maxHeight = maxH + 'px';
+    if (below >= 180 || below >= above) {
+      list.style.top = (rect.bottom + 6) + 'px';
+      list.style.bottom = 'auto';
+    } else {
+      list.style.top = 'auto';
+      list.style.bottom = (window.innerHeight - rect.top + 6) + 'px';
+    }
   }
 
   function closeCombo(which) {
@@ -143,7 +179,10 @@
   function openCombo(which) {
     closeCombo(which === 'origin' ? 'dest' : 'origin');
     renderCombo(which);
-    document.getElementById(which + 'List').hidden = false;
+    var list = document.getElementById(which + 'List');
+    list.hidden = false;
+    list.scrollTop = 0;
+    placeList(which);
     document.getElementById(which).setAttribute('aria-expanded', 'true');
   }
 
@@ -434,12 +473,35 @@
       chooseCombo(which, '');
       input.focus();
     });
-    document.getElementById(which + 'List').addEventListener('pointerdown', function (ev) {
-      var btn = ev.target.closest('button');
+    var list = document.getElementById(which + 'List');
+    document.body.appendChild(list);
+    var drag = { x: 0, y: 0, moved: false };
+    function drifted(x, y) {
+      return Math.abs(y - drag.y) > 8 || Math.abs(x - drag.x) > 8;
+    }
+    list.addEventListener('pointerdown', function (ev) {
+      drag.x = ev.clientX;
+      drag.y = ev.clientY;
+      drag.moved = false;
+    }, { passive: true });
+    list.addEventListener('pointermove', function (ev) {
+      if (drifted(ev.clientX, ev.clientY)) drag.moved = true;
+    }, { passive: true });
+    list.addEventListener('touchmove', function (ev) {
+      var t = ev.changedTouches && ev.changedTouches[0];
+      if (t && drifted(t.clientX, t.clientY)) drag.moved = true;
+    }, { passive: true });
+    function pick(ev) {
+      var point = ev.changedTouches && ev.changedTouches[0];
+      var x = point ? point.clientX : ev.clientX;
+      var y = point ? point.clientY : ev.clientY;
+      if (drag.moved || drifted(x, y)) return;
+      var btn = ev.target.closest('button[data-iata]');
       if (!btn) return;
-      ev.preventDefault();
       chooseCombo(which, btn.getAttribute('data-iata'));
-    });
+    }
+    list.addEventListener('pointerup', pick);
+    list.addEventListener('click', pick);
   }
 
   function boot() {
@@ -491,10 +553,21 @@
     });
     document.getElementById('filters').addEventListener('input', readForm);
     document.addEventListener('pointerdown', function (ev) {
-      if (ev.target.closest('.combo')) return;
+      if (ev.target.closest('.combo') || ev.target.closest('.combo-list')) return;
       closeCombo('origin');
       closeCombo('dest');
     });
+    function followList(ev) {
+      if (ev && ev.target && ev.target.classList && ev.target.classList.contains('combo-list')) return;
+      if (!document.getElementById('originList').hidden) placeList('origin');
+      if (!document.getElementById('destList').hidden) placeList('dest');
+    }
+    window.addEventListener('resize', followList);
+    window.addEventListener('scroll', followList, true);
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener('resize', followList);
+      window.visualViewport.addEventListener('scroll', followList);
+    }
     document.getElementById('expandAll').addEventListener('click', function () { setAll(true); });
     document.getElementById('collapseAll').addEventListener('click', function () { setAll(false); });
     document.getElementById('results').addEventListener('click', function (ev) {
