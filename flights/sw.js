@@ -1,4 +1,4 @@
-const CACHE = 'flights-v2';
+const CACHE = 'flights-v3';
 const SHELL = [
   './',
   './index.html',
