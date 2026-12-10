@@ -7,7 +7,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="航班">
-<meta name="theme-color" content="#003580">
+<meta name="theme-color" content="#5c564f">
 <meta name="format-detection" content="telephone=no">
 <title>航班查詢</title>
 <link rel="manifest" href="manifest.webmanifest">
@@ -29,17 +29,36 @@
         <svg viewBox="0 0 24 24"><path d="M3 17l6-2 4 4 8-12-3-1-6 6-5-2-4 7z"/></svg>
       </span>
       <span class="lab">出發地</span>
-      <input id="origin" type="search" enterkeyhint="search" autocomplete="off" autocapitalize="characters" placeholder="城市、機場或 TPE">
+      <select id="origin"></select>
+      <input id="originText" type="search" enterkeyhint="search" autocomplete="off" autocapitalize="characters" placeholder="或輸入城市、機場代碼">
+    </label>
+    <label class="field">
+      <span class="ico" aria-hidden="true">
+        <svg viewBox="0 0 24 24"><path d="M4 6h16v2H4zm2 5h12v2H6zm3 5h6v2H9z"/></svg>
+      </span>
+      <span class="lab">區域</span>
+      <select id="region"></select>
     </label>
     <label class="field">
       <span class="ico" aria-hidden="true">
         <svg viewBox="0 0 24 24"><path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6a2.5 2.5 0 0 1 0 5.5z"/></svg>
       </span>
-      <span class="lab">目的地 / 區域</span>
-      <input id="dest" type="search" enterkeyhint="search" autocomplete="off" autocapitalize="characters" placeholder="城市、機場或日本">
+      <span class="lab">目的地</span>
+      <select id="dest"></select>
+      <input id="destText" type="search" enterkeyhint="search" autocomplete="off" autocapitalize="characters" placeholder="或輸入城市、機場代碼">
     </label>
+    <div class="field dates">
+      <span class="ico" aria-hidden="true">
+        <svg viewBox="0 0 24 24"><path d="M7 3h2v2h6V3h2v2h3v16H4V5h3V3zm11 8H6v8h12v-8z"/></svg>
+      </span>
+      <span class="lab">日期</span>
+      <div class="row">
+        <div><span>開始</span><input id="dateFrom" type="date" aria-label="開始日期"></div>
+        <div><span>結束</span><input id="dateTo" type="date" aria-label="結束日期"></div>
+      </div>
+    </div>
     <details class="fold" id="airFold">
-      <summary><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 16l16-6-2-.6-5 2.2L8 8 6.2 9.2 10 13l-2.4 1.2L6 13.2 4.6 14z"/></svg></span><span id="airSum">航空公司 · 全部航空</span></summary>
+      <summary><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 16l16-6-2-.6-5 2.2L8 8 6.2 9.2 10 13l-2.4 1.2L6 13.2 4.6 14z"/></svg></span><span id="airSum">航空公司 · 長榮航空</span></summary>
       <div class="chips" id="airlines"></div>
       <button type="button" id="airAll">全部航空</button>
     </details>
@@ -52,13 +71,6 @@
       <div class="row">
         <div><span>抵達從</span><input id="arrFrom" type="time" aria-label="抵達從"></div>
         <div><span>抵達到</span><input id="arrTo" type="time" aria-label="抵達到"></div>
-      </div>
-    </details>
-    <details class="fold" id="dateFold">
-      <summary><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 3h2v2h6V3h2v2h3v16H4V5h3V3zm11 8H6v8h12v-8z"/></svg></span><span id="dateSum">日期 · 未來 3 個月</span></summary>
-      <div class="row">
-        <div><span>日期起</span><input id="dateFrom" type="date" aria-label="日期起"></div>
-        <div><span>日期迄</span><input id="dateTo" type="date" aria-label="日期迄"></div>
       </div>
     </details>
     <button type="submit" class="go">搜尋</button>
