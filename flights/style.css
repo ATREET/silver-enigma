@@ -151,12 +151,12 @@ button { cursor: pointer; }
   background: #fff;
   padding: 6px 12px;
 }
-.al-CI { --brand: #8d4e63; --on: #fff; --accent: #5c4a52; --num: #8d4e63; }
-.al-BR { --brand: #3f6b52; --on: #fff; --accent: #c4846a; --num: #3f6b52; }
-.al-JX { --brand: #3a4652; --on: #fff; --accent: #a89474; --num: #3a4652; }
-.al-IT { --brand: #d4b09a; --on: #2c2824; --accent: #c4896e; --num: #8a5340; }
-.al-B7 { --brand: #3e6e66; --on: #fff; --accent: #c4846a; --num: #3e6e66; }
-.al-AE { --brand: #3f5670; --on: #fff; --accent: #b6a37a; --num: #3f5670; }
+.al-CI { --brand: #d4899a; --on: #2c2824; --accent: #c46b84; --num: #9d4e64; }
+.al-BR { --brand: #62b08a; --on: #2c2824; --accent: #e0a888; --num: #2f7a58; }
+.al-JX { --brand: #7d94ab; --on: #2c2824; --accent: #c9b48a; --num: #4a6278; }
+.al-IT { --brand: #d08e68; --on: #2c2824; --accent: #e4b89a; --num: #a15a38; }
+.al-B7 { --brand: #62b0a6; --on: #2c2824; --accent: #e0a888; --num: #2f7068; }
+.al-AE { --brand: #7e9cbc; --on: #2c2824; --accent: #cbb892; --num: #466488; }
 .chip[class*="al-"] { color: var(--num); border-color: var(--brand); background: #fff; }
 .chip[class*="al-"].on { background: var(--brand); color: var(--on); border-color: var(--brand); }
 #airAll {
@@ -249,8 +249,8 @@ button { cursor: pointer; }
   font-size: 13px;
   line-height: 32px;
   border-radius: 8px;
-  background: #e7e1d8;
-  color: #5c564f;
+  background: #f3efe8;
+  color: #6a645e;
 }
 .days i.on { background: var(--brand); color: var(--on); font-weight: 700; }
 .days.compact i { line-height: 26px; font-size: 12px; }
