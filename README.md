@@ -59,5 +59,12 @@ MPC 鼓聲是這個專案自己用 Web Audio 合成的，沒有取用第三方�
 - 測試：`node --test tests/scoreboard.test.js`
 - 計分板 Service Worker 快取名稱是 `scoreboard-v10`，只負責 `/scoreboard/`。鋼琴的 `sw.js` 不會攔截這個路徑，也不會清掉計分板的快取。
 
+## 航班查詢
+同一倉庫的第三個網頁，網址在 `/flights/`。查中華、長榮、星宇、台灣虎航、華信、立榮接下來 3 或 6 個月的定期客運班表，畫面是繁體中文，可加入主畫面。篩選在手機上完成。真實班表由 GitHub Actions 每天向交通部 TDX 抓取後寫回 `flights/data/schedule.json`；金鑰還沒設定時，頁面顯示「尚未載入航班資料」，可另開標成示範資料的樣本。步驟在 `flights/SETUP.md`。
+
+- 檔案：`flights/`（`index.html`、`app.js`、`logic.js`、`airports.js`、`style.css`、`sw.js`、`version.js`、`manifest.webmanifest`、`icons/`、`data/`、`scripts/fetch.js`、`SETUP.md`）
+- 測試：`node --test tests/flights.test.js`
+- 航班 Service Worker 快取名稱是 `flights-v1`，只負責 `/flights/`。班表 JSON 每次都先問網路。不要改鋼琴的 `piano-v7` 或計分板的 `scoreboard-v10`。
+
 ## 更新程式後
-修改檔案後請把 `sw.js` 裡的 `CACHE` 版本號加一（目前是 `piano-v7`），手機上重新開啟 App 兩次即可拿到新版。計分板改版時改的是 `scoreboard/sw.js` 的 `scoreboard-v10`，不要動鋼琴的版本號。有填同步網址時，App 開著會每分鐘自動同步。主畫面在金色有少量煙火、在粉紅有慢慢上升的愛心；星星收集器每次回到主畫面會有一顆流星飛進瓶子。這些動畫會照常播放。最近紀錄可以往左滑出刪除，確認前要輸入家長 PIN。GitHub Pages 由 `main` 分支的根目錄提供，不使用 Actions。
+修改檔案後請把 `sw.js` 裡的 `CACHE` 版本號加一（目前是 `piano-v7`），手機上重新開啟 App 兩次即可拿到新版。計分板改版時改的是 `scoreboard/sw.js` 的 `scoreboard-v10`，不要動鋼琴的版本號。有填同步網址時，App 開著會每分鐘自動同步。主畫面在金色有少量煙火、在粉紅有慢慢上升的愛心；星星收集器每次回到主畫面會有一顆流星飛進瓶子。這些動畫會照常播放。最近紀錄可以往左滑出刪除，確認前要輸入家長 PIN。GitHub Pages 由 `main` 分支的根目錄提供，沒有另外的 Pages 部署流程。航班班表有一個 Actions（`更新航班班表`）只負責把 JSON 寫回 `main`。
