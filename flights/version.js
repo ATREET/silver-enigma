@@ -3,6 +3,13 @@
   'use strict';
   var RELEASES = [
     {
+      version: '1.10',
+      date: '2026-12-12',
+      notes: [
+        '更新加入主畫面的 App 圖示'
+      ]
+    },
+    {
       version: '1.9',
       date: '2026-12-11',
       notes: [
