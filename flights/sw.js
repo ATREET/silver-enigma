@@ -1,4 +1,4 @@
-const CACHE = 'flights-v11';
+const CACHE = 'flights-v12';
 const SHELL = [
   './',
   './index.html',
@@ -8,9 +8,9 @@ const SHELL = [
   './airports.js',
   './version.js',
   './manifest.webmanifest',
-  './icons/icon-180.png',
-  './icons/icon-192.png',
-  './icons/icon-512.png'
+  './icons/icon-180.png?v=2',
+  './icons/icon-192.png?v=2',
+  './icons/icon-512.png?v=2'
 ];
 
 self.addEventListener('install', function (event) {
