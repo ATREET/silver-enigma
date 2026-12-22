@@ -146,26 +146,60 @@
     document.getElementById(which + 'Clear').hidden = !text;
   }
 
-  function placeList(which) {
-    var anchor = document.getElementById(which).closest('.combo-line');
-    var rect = anchor.getBoundingClientRect();
-    var list = document.getElementById(which + 'List');
+  function viewportBox() {
     var vv = window.visualViewport;
-    var viewTop = vv ? vv.offsetTop : 0;
-    var viewHeight = vv ? vv.height : window.innerHeight;
-    var viewBottom = viewTop + viewHeight;
-    var below = viewBottom - rect.bottom - 8;
-    var above = rect.top - viewTop - 8;
-    var maxH = Math.max(160, Math.min(Math.floor(viewHeight * 0.6), Math.max(below, above)));
-    list.style.left = Math.max(8, rect.left) + 'px';
-    list.style.width = Math.max(180, Math.min(rect.width, window.innerWidth - 16)) + 'px';
-    list.style.maxHeight = maxH + 'px';
-    if (below >= 180 || below >= above) {
-      list.style.top = (rect.bottom + 6) + 'px';
-      list.style.bottom = 'auto';
+    var top = vv ? vv.offsetTop : 0;
+    var height = vv ? vv.height : window.innerHeight;
+    return { top: top, bottom: top + height, height: height };
+  }
+
+  function ensureRoom(which) {
+    var input = document.getElementById(which);
+    var rect = input.getBoundingClientRect();
+    var view = viewportBox();
+    if (view.bottom - rect.bottom >= 180) return;
+    var desiredTop = view.top + 16;
+    var delta = rect.top - desiredTop;
+    if (delta > 8) window.scrollBy(0, delta);
+  }
+
+  function placeList(which) {
+    var input = document.getElementById(which);
+    var rect = input.getBoundingClientRect();
+    var list = document.getElementById(which + 'List');
+    var view = viewportBox();
+    var left = Math.round(rect.left);
+    var width = Math.round(rect.width);
+    if (left < 8) left = 8;
+    if (left + width > window.innerWidth - 8) width = Math.max(160, window.innerWidth - left - 8);
+    var availBelow = view.bottom - rect.bottom;
+    var availAbove = rect.top - view.top;
+    var cap = window.innerHeight * 0.55;
+    list.style.left = left + 'px';
+    list.style.width = width + 'px';
+    list.style.bottom = 'auto';
+    var openAbove = availBelow < 148 && availAbove > availBelow + 48;
+    if (!openAbove) {
+      var belowMax = Math.max(140, Math.min(availBelow - 12, cap));
+      if (availBelow - 12 < belowMax) belowMax = Math.max(96, availBelow - 12);
+      list.style.maxHeight = Math.round(belowMax) + 'px';
+      list.style.top = Math.round(rect.bottom + 6) + 'px';
     } else {
-      list.style.top = 'auto';
-      list.style.bottom = (window.innerHeight - rect.top + 6) + 'px';
+      var aboveMax = Math.max(140, Math.min(availAbove - 12, cap));
+      if (availAbove - 12 < aboveMax) aboveMax = Math.max(96, availAbove - 12);
+      list.style.maxHeight = Math.round(aboveMax) + 'px';
+      list.style.top = '0px';
+      var height = list.getBoundingClientRect().height;
+      var top = Math.round(rect.top - 6 - height);
+      if (top < view.top + 4) top = Math.round(view.top + 4);
+      list.style.top = top + 'px';
+    }
+    var placed = list.getBoundingClientRect();
+    rect = input.getBoundingClientRect();
+    if (!openAbove && placed.top < rect.bottom + 4) {
+      list.style.top = Math.round(parseFloat(list.style.top) + (rect.bottom + 6 - placed.top)) + 'px';
+    } else if (openAbove && placed.bottom > rect.top - 4) {
+      list.style.top = Math.round(parseFloat(list.style.top) - (placed.bottom - (rect.top - 6))) + 'px';
     }
   }
 
@@ -182,6 +216,7 @@
     var list = document.getElementById(which + 'List');
     list.hidden = false;
     list.scrollTop = 0;
+    ensureRoom(which);
     placeList(which);
     document.getElementById(which).setAttribute('aria-expanded', 'true');
   }
@@ -582,15 +617,26 @@
       closeCombo('origin');
       closeCombo('dest');
     });
+    function openWhich() {
+      if (!document.getElementById('originList').hidden) return 'origin';
+      if (!document.getElementById('destList').hidden) return 'dest';
+      return '';
+    }
     function followList(ev) {
       if (ev && ev.target && ev.target.classList && ev.target.classList.contains('combo-list')) return;
-      if (!document.getElementById('originList').hidden) placeList('origin');
-      if (!document.getElementById('destList').hidden) placeList('dest');
+      var which = openWhich();
+      if (which) placeList(which);
     }
-    window.addEventListener('resize', followList);
+    function followKeyboard() {
+      var which = openWhich();
+      if (!which) return;
+      ensureRoom(which);
+      placeList(which);
+    }
+    window.addEventListener('resize', followKeyboard);
     window.addEventListener('scroll', followList, true);
     if (window.visualViewport) {
-      window.visualViewport.addEventListener('resize', followList);
+      window.visualViewport.addEventListener('resize', followKeyboard);
       window.visualViewport.addEventListener('scroll', followList);
     }
     document.getElementById('expandAll').addEventListener('click', function () { setAll(true); });

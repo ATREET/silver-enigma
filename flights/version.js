@@ -3,6 +3,13 @@
   'use strict';
   var RELEASES = [
     {
+      version: '1.11',
+      date: '2026-12-22',
+      notes: [
+        '調整目的地等下拉選單位置，展開時不再蓋住輸入框'
+      ]
+    },
+    {
       version: '1.10',
       date: '2026-12-12',
       notes: [
