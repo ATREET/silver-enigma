@@ -1,10 +1,10 @@
 {
-  "generatedAt": "2026-12-23T23:44:01.857Z",
+  "generatedAt": "2026-12-24T23:26:01.943Z",
   "source": "TDX",
   "sample": false,
   "coverageStart": "2026-11-01",
   "coverageEnd": "2027-03-28",
-  "cargoExcluded": 128,
+  "cargoExcluded": 127,
   "airports": {
     "AKJ": {
       "zh": "旭川機場",
@@ -573,10 +573,9 @@
       "depPlus": 0,
       "arrPlus": 0,
       "days": [
-        1,
-        4,
-        5,
-        6
+        0,
+        2,
+        3
       ],
       "start": "2026-12-01",
       "end": "2026-12-31",
@@ -594,10 +593,9 @@
       "depPlus": 0,
       "arrPlus": 0,
       "days": [
-        1,
-        4,
-        5,
-        6
+        0,
+        2,
+        3
       ],
       "start": "2026-12-01",
       "end": "2026-12-31",
@@ -1500,7 +1498,7 @@
       ],
       "start": "2026-12-24",
       "end": "2026-12-31",
-      "aircraft": "AT7",
+      "aircraft": "N/A",
       "codeshare": [],
       "terminal": ""
     },
@@ -2559,8 +2557,11 @@
       "depPlus": 0,
       "arrPlus": 0,
       "days": [
-        2,
-        3
+        0,
+        1,
+        4,
+        5,
+        6
       ],
       "start": "2026-12-01",
       "end": "2026-12-31",
@@ -2814,9 +2815,10 @@
       "depPlus": 0,
       "arrPlus": 0,
       "days": [
-        0,
-        3,
-        6
+        1,
+        2,
+        4,
+        5
       ],
       "start": "2026-12-01",
       "end": "2026-12-31",
@@ -2834,10 +2836,9 @@
       "depPlus": 0,
       "arrPlus": 0,
       "days": [
-        1,
-        2,
-        4,
-        5
+        0,
+        3,
+        6
       ],
       "start": "2026-11-01",
       "end": "2026-12-31",
@@ -7641,8 +7642,11 @@
       "depPlus": 0,
       "arrPlus": 0,
       "days": [
-        2,
-        3
+        0,
+        1,
+        4,
+        5,
+        6
       ],
       "start": "2026-12-01",
       "end": "2026-12-31",
@@ -7660,11 +7664,8 @@
       "depPlus": 0,
       "arrPlus": 0,
       "days": [
-        0,
-        1,
-        4,
-        5,
-        6
+        2,
+        3
       ],
       "start": "2026-12-01",
       "end": "2026-12-31",
@@ -8066,8 +8067,11 @@
       "depPlus": 0,
       "arrPlus": 0,
       "days": [
-        2,
-        3
+        0,
+        1,
+        4,
+        5,
+        6
       ],
       "start": "2026-12-01",
       "end": "2026-12-31",
@@ -20049,44 +20053,6 @@
     },
     {
       "al": "B7",
-      "no": "B78729",
-      "orig": "TSA",
-      "dest": "TTT",
-      "dep": "18:45",
-      "arr": "19:50",
-      "depPlus": 0,
-      "arrPlus": 0,
-      "days": [
-        4,
-        5
-      ],
-      "start": "2026-12-18",
-      "end": "2026-12-24",
-      "aircraft": "",
-      "codeshare": [],
-      "terminal": ""
-    },
-    {
-      "al": "B7",
-      "no": "B78730",
-      "orig": "TTT",
-      "dest": "TSA",
-      "dep": "20:25",
-      "arr": "21:25",
-      "depPlus": 0,
-      "arrPlus": 0,
-      "days": [
-        4,
-        5
-      ],
-      "start": "2026-12-18",
-      "end": "2026-12-24",
-      "aircraft": "",
-      "codeshare": [],
-      "terminal": ""
-    },
-    {
-      "al": "B7",
       "no": "B78731",
       "orig": "RMQ",
       "dest": "LZN",
@@ -21841,42 +21807,6 @@
       ],
       "start": "2026-12-20",
       "end": "2026-12-27",
-      "aircraft": "",
-      "codeshare": [],
-      "terminal": ""
-    },
-    {
-      "al": "B7",
-      "no": "B79207",
-      "orig": "TSA",
-      "dest": "KNH",
-      "dep": "19:15",
-      "arr": "20:20",
-      "depPlus": 0,
-      "arrPlus": 0,
-      "days": [
-        4
-      ],
-      "start": "2026-12-24",
-      "end": "2026-12-24",
-      "aircraft": "",
-      "codeshare": [],
-      "terminal": ""
-    },
-    {
-      "al": "B7",
-      "no": "B79208",
-      "orig": "KNH",
-      "dest": "TSA",
-      "dep": "21:10",
-      "arr": "22:10",
-      "depPlus": 0,
-      "arrPlus": 0,
-      "days": [
-        4
-      ],
-      "start": "2026-12-24",
-      "end": "2026-12-24",
       "aircraft": "",
       "codeshare": [],
       "terminal": ""
@@ -33676,24 +33606,6 @@
       "orig": "ORD",
       "dest": "TPE",
       "dep": "23:30",
-      "arr": "05:30",
-      "depPlus": 0,
-      "arrPlus": 0,
-      "days": [
-        4
-      ],
-      "start": "2026-12-24",
-      "end": "2026-12-24",
-      "aircraft": "",
-      "codeshare": [],
-      "terminal": "2"
-    },
-    {
-      "al": "BR",
-      "no": "BR055",
-      "orig": "ORD",
-      "dest": "TPE",
-      "dep": "23:30",
       "arr": "05:25",
       "depPlus": 0,
       "arrPlus": 0,
@@ -34486,26 +34398,6 @@
       ],
       "start": "2027-03-22",
       "end": "2027-03-27",
-      "aircraft": "",
-      "codeshare": [],
-      "terminal": "2"
-    },
-    {
-      "al": "BR",
-      "no": "BR061",
-      "orig": "TPE",
-      "dest": "BKK",
-      "dep": "22:30",
-      "arr": "01:25",
-      "depPlus": 0,
-      "arrPlus": 1,
-      "days": [
-        1,
-        2,
-        4
-      ],
-      "start": "2026-12-21",
-      "end": "2026-12-24",
       "aircraft": "",
       "codeshare": [],
       "terminal": "2"
@@ -55829,25 +55721,6 @@
       ],
       "start": "2027-03-24",
       "end": "2027-03-27",
-      "aircraft": "",
-      "codeshare": [],
-      "terminal": "2"
-    },
-    {
-      "al": "BR",
-      "no": "BR176",
-      "orig": "TPE",
-      "dest": "UKB",
-      "dep": "14:50",
-      "arr": "18:00",
-      "depPlus": 0,
-      "arrPlus": 0,
-      "days": [
-        2,
-        4
-      ],
-      "start": "2026-12-22",
-      "end": "2026-12-24",
       "aircraft": "",
       "codeshare": [],
       "terminal": "2"
@@ -82980,25 +82853,6 @@
       "depPlus": 0,
       "arrPlus": 0,
       "days": [
-        2,
-        4
-      ],
-      "start": "2026-12-22",
-      "end": "2026-12-24",
-      "aircraft": "",
-      "codeshare": [],
-      "terminal": "2"
-    },
-    {
-      "al": "BR",
-      "no": "BR2891",
-      "orig": "TPE",
-      "dest": "HKG",
-      "dep": "21:40",
-      "arr": "23:45",
-      "depPlus": 0,
-      "arrPlus": 0,
-      "days": [
         0,
         5,
         6
@@ -83682,25 +83536,6 @@
       ],
       "start": "2027-03-26",
       "end": "2027-03-27",
-      "aircraft": "",
-      "codeshare": [],
-      "terminal": "2"
-    },
-    {
-      "al": "BR",
-      "no": "BR2892",
-      "orig": "HKG",
-      "dest": "TPE",
-      "dep": "18:50",
-      "arr": "20:40",
-      "depPlus": 0,
-      "arrPlus": 0,
-      "days": [
-        2,
-        4
-      ],
-      "start": "2026-12-22",
-      "end": "2026-12-24",
       "aircraft": "",
       "codeshare": [],
       "terminal": "2"
@@ -89996,24 +89831,6 @@
       ],
       "start": "2027-03-22",
       "end": "2027-03-27",
-      "aircraft": "",
-      "codeshare": [],
-      "terminal": "1"
-    },
-    {
-      "al": "BR",
-      "no": "BR2907",
-      "orig": "TPE",
-      "dest": "MFM",
-      "dep": "21:25",
-      "arr": "23:25",
-      "depPlus": 0,
-      "arrPlus": 0,
-      "days": [
-        4
-      ],
-      "start": "2026-12-24",
-      "end": "2026-12-24",
       "aircraft": "",
       "codeshare": [],
       "terminal": "1"
@@ -90903,24 +90720,6 @@
       ],
       "start": "2026-12-23",
       "end": "2026-12-27",
-      "aircraft": "",
-      "codeshare": [],
-      "terminal": "1"
-    },
-    {
-      "al": "BR",
-      "no": "BR2908",
-      "orig": "MFM",
-      "dest": "TPE",
-      "dep": "18:45",
-      "arr": "20:25",
-      "depPlus": 0,
-      "arrPlus": 0,
-      "days": [
-        4
-      ],
-      "start": "2026-12-24",
-      "end": "2026-12-24",
       "aircraft": "",
       "codeshare": [],
       "terminal": "1"
@@ -118787,25 +118586,6 @@
         1,
         4
       ],
-      "start": "2026-12-21",
-      "end": "2026-12-24",
-      "aircraft": "",
-      "codeshare": [],
-      "terminal": "1"
-    },
-    {
-      "al": "CI",
-      "no": "CI029",
-      "orig": "ROR",
-      "dest": "TPE",
-      "dep": "15:35",
-      "arr": "18:35",
-      "depPlus": 0,
-      "arrPlus": 0,
-      "days": [
-        1,
-        4
-      ],
       "start": "2026-12-28",
       "end": "2026-12-31",
       "aircraft": "",
@@ -119270,24 +119050,6 @@
       ],
       "start": "2027-03-22",
       "end": "2027-03-22",
-      "aircraft": "",
-      "codeshare": [],
-      "terminal": "1"
-    },
-    {
-      "al": "CI",
-      "no": "CI030",
-      "orig": "TPE",
-      "dest": "ROR",
-      "dep": "09:50",
-      "arr": "14:35",
-      "depPlus": 0,
-      "arrPlus": 0,
-      "days": [
-        4
-      ],
-      "start": "2026-12-24",
-      "end": "2026-12-24",
       "aircraft": "",
       "codeshare": [],
       "terminal": "1"
@@ -123077,25 +122839,6 @@
       "orig": "MEL",
       "dest": "TPE",
       "dep": "23:20",
-      "arr": "05:25",
-      "depPlus": 0,
-      "arrPlus": 1,
-      "days": [
-        3,
-        4
-      ],
-      "start": "2026-12-23",
-      "end": "2026-12-24",
-      "aircraft": "",
-      "codeshare": [],
-      "terminal": "2"
-    },
-    {
-      "al": "CI",
-      "no": "CI058",
-      "orig": "MEL",
-      "dest": "TPE",
-      "dep": "23:20",
       "arr": "05:30",
       "depPlus": 0,
       "arrPlus": 1,
@@ -125218,26 +124961,6 @@
       "orig": "VIE",
       "dest": "TPE",
       "dep": "11:00",
-      "arr": "05:30",
-      "depPlus": 0,
-      "arrPlus": 1,
-      "days": [
-        1,
-        2,
-        4
-      ],
-      "start": "2026-12-21",
-      "end": "2026-12-24",
-      "aircraft": "",
-      "codeshare": [],
-      "terminal": "1"
-    },
-    {
-      "al": "CI",
-      "no": "CI064",
-      "orig": "VIE",
-      "dest": "TPE",
-      "dep": "11:00",
       "arr": "05:25",
       "depPlus": 0,
       "arrPlus": 1,
@@ -126460,24 +126183,6 @@
       ],
       "start": "2027-02-25",
       "end": "2027-02-25",
-      "aircraft": "",
-      "codeshare": [],
-      "terminal": "1"
-    },
-    {
-      "al": "CI",
-      "no": "CI073",
-      "orig": "TPE",
-      "dest": "AMS",
-      "dep": "22:40",
-      "arr": "07:15",
-      "depPlus": 0,
-      "arrPlus": 1,
-      "days": [
-        4
-      ],
-      "start": "2026-12-24",
-      "end": "2026-12-24",
       "aircraft": "",
       "codeshare": [],
       "terminal": "1"
@@ -129381,26 +129086,6 @@
       "days": [
         4
       ],
-      "start": "2026-12-24",
-      "end": "2026-12-24",
-      "aircraft": "",
-      "codeshare": [
-        "JL5130"
-      ],
-      "terminal": ""
-    },
-    {
-      "al": "CI",
-      "no": "CI102",
-      "orig": "KHH",
-      "dest": "NRT",
-      "dep": "06:50",
-      "arr": "11:10",
-      "depPlus": 0,
-      "arrPlus": 0,
-      "days": [
-        4
-      ],
       "start": "2026-12-31",
       "end": "2026-12-31",
       "aircraft": "",
@@ -129816,26 +129501,6 @@
       "aircraft": "",
       "codeshare": [
         "JL5130"
-      ],
-      "terminal": ""
-    },
-    {
-      "al": "CI",
-      "no": "CI103",
-      "orig": "NRT",
-      "dest": "KHH",
-      "dep": "12:10",
-      "arr": "15:40",
-      "depPlus": 0,
-      "arrPlus": 0,
-      "days": [
-        4
-      ],
-      "start": "2026-12-24",
-      "end": "2026-12-24",
-      "aircraft": "",
-      "codeshare": [
-        "JL5139"
       ],
       "terminal": ""
     },
@@ -132945,24 +132610,6 @@
       ],
       "start": "2027-03-22",
       "end": "2027-03-27",
-      "aircraft": "",
-      "codeshare": [],
-      "terminal": "2"
-    },
-    {
-      "al": "CI",
-      "no": "CI112",
-      "orig": "TPE",
-      "dest": "HIJ",
-      "dep": "06:55",
-      "arr": "10:25",
-      "depPlus": 0,
-      "arrPlus": 0,
-      "days": [
-        4
-      ],
-      "start": "2026-12-24",
-      "end": "2026-12-24",
       "aircraft": "",
       "codeshare": [],
       "terminal": "2"
@@ -139412,26 +139059,6 @@
       "days": [
         4
       ],
-      "start": "2026-12-24",
-      "end": "2026-12-24",
-      "aircraft": "",
-      "codeshare": [
-        "JL5140"
-      ],
-      "terminal": ""
-    },
-    {
-      "al": "CI",
-      "no": "CI132",
-      "orig": "KHH",
-      "dest": "OKA",
-      "dep": "15:40",
-      "arr": "18:30",
-      "depPlus": 0,
-      "arrPlus": 0,
-      "days": [
-        4
-      ],
       "start": "2026-12-31",
       "end": "2026-12-31",
       "aircraft": "",
@@ -140107,27 +139734,6 @@
       "aircraft": "",
       "codeshare": [
         "JL5149"
-      ],
-      "terminal": ""
-    },
-    {
-      "al": "CI",
-      "no": "CI138",
-      "orig": "KHH",
-      "dest": "FUK",
-      "dep": "07:15",
-      "arr": "10:40",
-      "depPlus": 0,
-      "arrPlus": 0,
-      "days": [
-        2,
-        4
-      ],
-      "start": "2026-12-22",
-      "end": "2026-12-24",
-      "aircraft": "",
-      "codeshare": [
-        "JL5146"
       ],
       "terminal": ""
     },
@@ -156954,24 +156560,6 @@
       "days": [
         4
       ],
-      "start": "2026-12-24",
-      "end": "2026-12-24",
-      "aircraft": "",
-      "codeshare": [],
-      "terminal": "2"
-    },
-    {
-      "al": "CI",
-      "no": "CI370",
-      "orig": "TPE",
-      "dest": "TOY",
-      "dep": "13:35",
-      "arr": "17:35",
-      "depPlus": 0,
-      "arrPlus": 0,
-      "days": [
-        4
-      ],
       "start": "2026-12-31",
       "end": "2026-12-31",
       "aircraft": "",
@@ -157190,24 +156778,6 @@
       ],
       "start": "2027-03-25",
       "end": "2027-03-25",
-      "aircraft": "",
-      "codeshare": [],
-      "terminal": "2"
-    },
-    {
-      "al": "CI",
-      "no": "CI371",
-      "orig": "TOY",
-      "dest": "TPE",
-      "dep": "18:35",
-      "arr": "21:30",
-      "depPlus": 0,
-      "arrPlus": 0,
-      "days": [
-        4
-      ],
-      "start": "2026-12-24",
-      "end": "2026-12-24",
       "aircraft": "",
       "codeshare": [],
       "terminal": "2"
@@ -160412,25 +159982,6 @@
       ],
       "start": "2027-03-22",
       "end": "2027-03-26",
-      "aircraft": "",
-      "codeshare": [],
-      "terminal": "2"
-    },
-    {
-      "al": "CI",
-      "no": "CI517",
-      "orig": "TPE",
-      "dest": "PEK",
-      "dep": "15:35",
-      "arr": "18:55",
-      "depPlus": 0,
-      "arrPlus": 0,
-      "days": [
-        2,
-        4
-      ],
-      "start": "2026-12-22",
-      "end": "2026-12-24",
       "aircraft": "",
       "codeshare": [],
       "terminal": "2"
@@ -165820,24 +165371,6 @@
       ],
       "start": "2027-03-22",
       "end": "2027-03-27",
-      "aircraft": "",
-      "codeshare": [],
-      "terminal": "1"
-    },
-    {
-      "al": "CI",
-      "no": "CI703",
-      "orig": "TPE",
-      "dest": "MNL",
-      "dep": "14:35",
-      "arr": "17:05",
-      "depPlus": 0,
-      "arrPlus": 0,
-      "days": [
-        4
-      ],
-      "start": "2026-12-24",
-      "end": "2026-12-24",
       "aircraft": "",
       "codeshare": [],
       "terminal": "1"
@@ -178865,25 +178398,6 @@
         1,
         4
       ],
-      "start": "2026-12-21",
-      "end": "2026-12-24",
-      "aircraft": "",
-      "codeshare": [],
-      "terminal": "2"
-    },
-    {
-      "al": "CI",
-      "no": "CI8011",
-      "orig": "TPE",
-      "dest": "WUH",
-      "dep": "18:40",
-      "arr": "21:00",
-      "depPlus": 0,
-      "arrPlus": 0,
-      "days": [
-        1,
-        4
-      ],
       "start": "2026-12-28",
       "end": "2026-12-31",
       "aircraft": "",
@@ -179114,25 +178628,6 @@
       ],
       "start": "2027-03-22",
       "end": "2027-03-25",
-      "aircraft": "",
-      "codeshare": [],
-      "terminal": "2"
-    },
-    {
-      "al": "CI",
-      "no": "CI8012",
-      "orig": "WUH",
-      "dest": "TPE",
-      "dep": "15:00",
-      "arr": "17:40",
-      "depPlus": 0,
-      "arrPlus": 0,
-      "days": [
-        1,
-        4
-      ],
-      "start": "2026-12-21",
-      "end": "2026-12-24",
       "aircraft": "",
       "codeshare": [],
       "terminal": "2"
@@ -193705,25 +193200,6 @@
       "depPlus": 0,
       "arrPlus": 0,
       "days": [
-        2,
-        4
-      ],
-      "start": "2026-12-22",
-      "end": "2026-12-24",
-      "aircraft": "",
-      "codeshare": [],
-      "terminal": "2"
-    },
-    {
-      "al": "CI",
-      "no": "CI9387",
-      "orig": "TPE",
-      "dest": "AMS",
-      "dep": "00:50",
-      "arr": "08:35",
-      "depPlus": 0,
-      "arrPlus": 0,
-      "days": [
         0,
         2,
         4
@@ -193970,25 +193446,6 @@
       ],
       "start": "2027-03-23",
       "end": "2027-03-28",
-      "aircraft": "",
-      "codeshare": [],
-      "terminal": "2"
-    },
-    {
-      "al": "CI",
-      "no": "CI9388",
-      "orig": "AMS",
-      "dest": "TPE",
-      "dep": "20:20",
-      "arr": "15:55",
-      "depPlus": 0,
-      "arrPlus": 1,
-      "days": [
-        2,
-        4
-      ],
-      "start": "2026-12-22",
-      "end": "2026-12-24",
       "aircraft": "",
       "codeshare": [],
       "terminal": "2"
@@ -195170,25 +194627,6 @@
       ],
       "start": "2027-03-21",
       "end": "2027-03-21",
-      "aircraft": "",
-      "codeshare": [],
-      "terminal": "1"
-    },
-    {
-      "al": "CI",
-      "no": "CI9503",
-      "orig": "BWN",
-      "dest": "TPE",
-      "dep": "09:40",
-      "arr": "13:15",
-      "depPlus": 0,
-      "arrPlus": 0,
-      "days": [
-        2,
-        4
-      ],
-      "start": "2026-12-22",
-      "end": "2026-12-24",
       "aircraft": "",
       "codeshare": [],
       "terminal": "1"
@@ -195922,25 +195360,6 @@
       ],
       "start": "2027-03-21",
       "end": "2027-03-21",
-      "aircraft": "",
-      "codeshare": [],
-      "terminal": "1"
-    },
-    {
-      "al": "CI",
-      "no": "CI9504",
-      "orig": "TPE",
-      "dest": "BWN",
-      "dep": "14:15",
-      "arr": "17:50",
-      "depPlus": 0,
-      "arrPlus": 0,
-      "days": [
-        2,
-        4
-      ],
-      "start": "2026-12-22",
-      "end": "2026-12-24",
       "aircraft": "",
       "codeshare": [],
       "terminal": "1"
@@ -202763,25 +202182,6 @@
       "depPlus": 0,
       "arrPlus": 0,
       "days": [
-        2,
-        4
-      ],
-      "start": "2026-12-22",
-      "end": "2026-12-24",
-      "aircraft": "",
-      "codeshare": [],
-      "terminal": "1"
-    },
-    {
-      "al": "IT",
-      "no": "IT202",
-      "orig": "TPE",
-      "dest": "NRT",
-      "dep": "15:35",
-      "arr": "19:35",
-      "depPlus": 0,
-      "arrPlus": 0,
-      "days": [
         0
       ],
       "start": "2026-12-27",
@@ -204221,25 +203621,6 @@
       ],
       "start": "2027-03-27",
       "end": "2027-03-27",
-      "aircraft": "",
-      "codeshare": [],
-      "terminal": "1"
-    },
-    {
-      "al": "IT",
-      "no": "IT203",
-      "orig": "NRT",
-      "dest": "TPE",
-      "dep": "20:25",
-      "arr": "23:25",
-      "depPlus": 0,
-      "arrPlus": 0,
-      "days": [
-        2,
-        4
-      ],
-      "start": "2026-12-22",
-      "end": "2026-12-24",
       "aircraft": "",
       "codeshare": [],
       "terminal": "1"
@@ -205831,24 +205212,6 @@
       ],
       "start": "2026-12-21",
       "end": "2026-12-27",
-      "aircraft": "",
-      "codeshare": [],
-      "terminal": "1"
-    },
-    {
-      "al": "IT",
-      "no": "IT210",
-      "orig": "TPE",
-      "dest": "KIX",
-      "dep": "07:00",
-      "arr": "10:25",
-      "depPlus": 0,
-      "arrPlus": 0,
-      "days": [
-        4
-      ],
-      "start": "2026-12-24",
-      "end": "2026-12-24",
       "aircraft": "",
       "codeshare": [],
       "terminal": "1"
@@ -215819,24 +215182,6 @@
       "days": [
         4
       ],
-      "start": "2026-12-24",
-      "end": "2026-12-24",
-      "aircraft": "",
-      "codeshare": [],
-      "terminal": "1"
-    },
-    {
-      "al": "IT",
-      "no": "IT246",
-      "orig": "TPE",
-      "dest": "HSG",
-      "dep": "08:10",
-      "arr": "11:15",
-      "depPlus": 0,
-      "arrPlus": 0,
-      "days": [
-        4
-      ],
       "start": "2026-12-31",
       "end": "2026-12-31",
       "aircraft": "",
@@ -216539,24 +215884,6 @@
       "days": [
         4
       ],
-      "start": "2026-12-24",
-      "end": "2026-12-24",
-      "aircraft": "",
-      "codeshare": [],
-      "terminal": "1"
-    },
-    {
-      "al": "IT",
-      "no": "IT247",
-      "orig": "HSG",
-      "dest": "TPE",
-      "dep": "12:15",
-      "arr": "13:45",
-      "depPlus": 0,
-      "arrPlus": 0,
-      "days": [
-        4
-      ],
       "start": "2026-12-31",
       "end": "2026-12-31",
       "aircraft": "",
@@ -217307,24 +216634,6 @@
       ],
       "start": "2027-03-24",
       "end": "2027-03-27",
-      "aircraft": "",
-      "codeshare": [],
-      "terminal": "1"
-    },
-    {
-      "al": "IT",
-      "no": "IT252",
-      "orig": "TPE",
-      "dest": "KMQ",
-      "dep": "11:50",
-      "arr": "15:35",
-      "depPlus": 0,
-      "arrPlus": 0,
-      "days": [
-        4
-      ],
-      "start": "2026-12-24",
-      "end": "2026-12-24",
       "aircraft": "",
       "codeshare": [],
       "terminal": "1"
@@ -217793,24 +217102,6 @@
       ],
       "start": "2027-03-21",
       "end": "2027-03-21",
-      "aircraft": "",
-      "codeshare": [],
-      "terminal": "1"
-    },
-    {
-      "al": "IT",
-      "no": "IT253",
-      "orig": "KMQ",
-      "dest": "TPE",
-      "dep": "16:45",
-      "arr": "19:20",
-      "depPlus": 0,
-      "arrPlus": 0,
-      "days": [
-        4
-      ],
-      "start": "2026-12-24",
-      "end": "2026-12-24",
       "aircraft": "",
       "codeshare": [],
       "terminal": "1"
@@ -220515,24 +219806,6 @@
       "days": [
         4
       ],
-      "start": "2026-12-24",
-      "end": "2026-12-24",
-      "aircraft": "",
-      "codeshare": [],
-      "terminal": ""
-    },
-    {
-      "al": "IT",
-      "no": "IT260",
-      "orig": "KHH",
-      "dest": "CTS",
-      "dep": "08:45",
-      "arr": "13:40",
-      "depPlus": 0,
-      "arrPlus": 0,
-      "days": [
-        4
-      ],
       "start": "2026-12-31",
       "end": "2026-12-31",
       "aircraft": "",
@@ -221059,24 +220332,6 @@
       ],
       "start": "2027-02-23",
       "end": "2027-02-27",
-      "aircraft": "",
-      "codeshare": [],
-      "terminal": ""
-    },
-    {
-      "al": "IT",
-      "no": "IT261",
-      "orig": "CTS",
-      "dest": "KHH",
-      "dep": "14:40",
-      "arr": "18:50",
-      "depPlus": 0,
-      "arrPlus": 0,
-      "days": [
-        4
-      ],
-      "start": "2026-12-24",
-      "end": "2026-12-24",
       "aircraft": "",
       "codeshare": [],
       "terminal": ""
@@ -224709,24 +223964,6 @@
       "days": [
         4
       ],
-      "start": "2026-12-24",
-      "end": "2026-12-24",
-      "aircraft": "",
-      "codeshare": [],
-      "terminal": ""
-    },
-    {
-      "al": "IT",
-      "no": "IT294",
-      "orig": "KHH",
-      "dest": "KMQ",
-      "dep": "08:05",
-      "arr": "12:05",
-      "depPlus": 0,
-      "arrPlus": 0,
-      "days": [
-        4
-      ],
       "start": "2026-12-31",
       "end": "2026-12-31",
       "aircraft": "",
@@ -225053,24 +224290,6 @@
       ],
       "start": "2027-02-28",
       "end": "2027-02-28",
-      "aircraft": "",
-      "codeshare": [],
-      "terminal": ""
-    },
-    {
-      "al": "IT",
-      "no": "IT295",
-      "orig": "KMQ",
-      "dest": "KHH",
-      "dep": "12:55",
-      "arr": "15:50",
-      "depPlus": 0,
-      "arrPlus": 0,
-      "days": [
-        4
-      ],
-      "start": "2026-12-24",
-      "end": "2026-12-24",
       "aircraft": "",
       "codeshare": [],
       "terminal": ""
@@ -227677,24 +226896,6 @@
       ],
       "start": "2026-12-21",
       "end": "2026-12-26",
-      "aircraft": "",
-      "codeshare": [],
-      "terminal": "1"
-    },
-    {
-      "al": "IT",
-      "no": "IT603",
-      "orig": "ICN",
-      "dest": "TPE",
-      "dep": "00:30",
-      "arr": "02:15",
-      "depPlus": 0,
-      "arrPlus": 0,
-      "days": [
-        4
-      ],
-      "start": "2026-12-24",
-      "end": "2026-12-24",
       "aircraft": "",
       "codeshare": [],
       "terminal": "1"
@@ -231615,24 +230816,6 @@
       "orig": "CJU",
       "dest": "TPE",
       "dep": "10:50",
-      "arr": "12:05",
-      "depPlus": 0,
-      "arrPlus": 0,
-      "days": [
-        4
-      ],
-      "start": "2026-12-24",
-      "end": "2026-12-24",
-      "aircraft": "",
-      "codeshare": [],
-      "terminal": "1"
-    },
-    {
-      "al": "IT",
-      "no": "IT655",
-      "orig": "CJU",
-      "dest": "TPE",
-      "dep": "10:50",
       "arr": "12:10",
       "depPlus": 0,
       "arrPlus": 0,
@@ -234497,24 +233680,6 @@
       "depPlus": 0,
       "arrPlus": 0,
       "days": [
-        4
-      ],
-      "start": "2026-12-24",
-      "end": "2026-12-24",
-      "aircraft": "",
-      "codeshare": [],
-      "terminal": "1"
-    },
-    {
-      "al": "IT",
-      "no": "IT714",
-      "orig": "TPE",
-      "dest": "OKJ",
-      "dep": "13:05",
-      "arr": "16:30",
-      "depPlus": 0,
-      "arrPlus": 0,
-      "days": [
         0
       ],
       "start": "2026-12-27",
@@ -234915,24 +234080,6 @@
       ],
       "start": "2027-03-25",
       "end": "2027-03-25",
-      "aircraft": "",
-      "codeshare": [],
-      "terminal": "1"
-    },
-    {
-      "al": "IT",
-      "no": "IT715",
-      "orig": "OKJ",
-      "dest": "TPE",
-      "dep": "17:55",
-      "arr": "20:00",
-      "depPlus": 0,
-      "arrPlus": 0,
-      "days": [
-        4
-      ],
-      "start": "2026-12-24",
-      "end": "2026-12-24",
       "aircraft": "",
       "codeshare": [],
       "terminal": "1"
@@ -237397,25 +236544,6 @@
       "aircraft": "",
       "codeshare": [],
       "terminal": "1"
-    },
-    {
-      "al": "IT",
-      "no": "IT728",
-      "orig": "KHH",
-      "dest": "OKA",
-      "dep": "17:30",
-      "arr": "19:55",
-      "depPlus": 0,
-      "arrPlus": 0,
-      "days": [
-        2,
-        4
-      ],
-      "start": "2026-12-22",
-      "end": "2026-12-24",
-      "aircraft": "",
-      "codeshare": [],
-      "terminal": ""
     },
     {
       "al": "IT",
@@ -242452,25 +241580,6 @@
       ],
       "start": "2027-02-22",
       "end": "2027-02-26",
-      "aircraft": "",
-      "codeshare": [],
-      "terminal": ""
-    },
-    {
-      "al": "IT",
-      "no": "IT793",
-      "orig": "OKA",
-      "dest": "RMQ",
-      "dep": "21:05",
-      "arr": "21:35",
-      "depPlus": 0,
-      "arrPlus": 0,
-      "days": [
-        2,
-        4
-      ],
-      "start": "2026-12-22",
-      "end": "2026-12-24",
       "aircraft": "",
       "codeshare": [],
       "terminal": ""
@@ -243442,24 +242551,6 @@
       ],
       "start": "2026-12-22",
       "end": "2026-12-26",
-      "aircraft": "",
-      "codeshare": [],
-      "terminal": "2"
-    },
-    {
-      "al": "JX",
-      "no": "JX001",
-      "orig": "LAX",
-      "dest": "TPE",
-      "dep": "22:50",
-      "arr": "05:15",
-      "depPlus": 0,
-      "arrPlus": 0,
-      "days": [
-        4
-      ],
-      "start": "2026-12-24",
-      "end": "2026-12-24",
       "aircraft": "",
       "codeshare": [],
       "terminal": "2"
@@ -249560,43 +248651,6 @@
     },
     {
       "al": "JX",
-      "no": "JX1761",
-      "orig": "TPE",
-      "dest": "CGK",
-      "dep": "06:10",
-      "arr": "11:20",
-      "depPlus": 0,
-      "arrPlus": 0,
-      "days": [
-        1,
-        4
-      ],
-      "start": "2026-12-21",
-      "end": "2026-12-24",
-      "aircraft": "",
-      "codeshare": [],
-      "terminal": "2"
-    },
-    {
-      "al": "JX",
-      "no": "JX1762",
-      "orig": "CGK",
-      "dest": "TPE",
-      "dep": "12:25",
-      "arr": "19:00",
-      "depPlus": 0,
-      "arrPlus": 0,
-      "days": [
-        4
-      ],
-      "start": "2026-12-24",
-      "end": "2026-12-24",
-      "aircraft": "",
-      "codeshare": [],
-      "terminal": "2"
-    },
-    {
-      "al": "JX",
       "no": "JX1800",
       "orig": "TPE",
       "dest": "NRT",
@@ -250034,24 +249088,6 @@
       ],
       "start": "2026-12-21",
       "end": "2026-12-27",
-      "aircraft": "",
-      "codeshare": [],
-      "terminal": "1"
-    },
-    {
-      "al": "JX",
-      "no": "JX1835",
-      "orig": "UKB",
-      "dest": "TPE",
-      "dep": "12:45",
-      "arr": "14:55",
-      "depPlus": 0,
-      "arrPlus": 0,
-      "days": [
-        4
-      ],
-      "start": "2026-12-24",
-      "end": "2026-12-24",
       "aircraft": "",
       "codeshare": [],
       "terminal": "1"
@@ -251001,25 +250037,6 @@
       ],
       "start": "2027-03-23",
       "end": "2027-03-23",
-      "aircraft": "",
-      "codeshare": [],
-      "terminal": "1"
-    },
-    {
-      "al": "JX",
-      "no": "JX201",
-      "orig": "TPE",
-      "dest": "MFM",
-      "dep": "07:50",
-      "arr": "09:45",
-      "depPlus": 0,
-      "arrPlus": 0,
-      "days": [
-        1,
-        4
-      ],
-      "start": "2026-12-21",
-      "end": "2026-12-24",
       "aircraft": "",
       "codeshare": [],
       "terminal": "1"
@@ -251987,26 +251004,6 @@
       ],
       "start": "2027-02-27",
       "end": "2027-02-27",
-      "aircraft": "",
-      "codeshare": [],
-      "terminal": "1"
-    },
-    {
-      "al": "JX",
-      "no": "JX202",
-      "orig": "MFM",
-      "dest": "TPE",
-      "dep": "10:45",
-      "arr": "12:30",
-      "depPlus": 0,
-      "arrPlus": 0,
-      "days": [
-        1,
-        3,
-        4
-      ],
-      "start": "2026-12-21",
-      "end": "2026-12-24",
       "aircraft": "",
       "codeshare": [],
       "terminal": "1"
@@ -253239,25 +252236,6 @@
       ],
       "start": "2027-03-27",
       "end": "2027-03-27",
-      "aircraft": "",
-      "codeshare": [],
-      "terminal": "1"
-    },
-    {
-      "al": "JX",
-      "no": "JX205",
-      "orig": "TPE",
-      "dest": "MFM",
-      "dep": "16:20",
-      "arr": "18:20",
-      "depPlus": 0,
-      "arrPlus": 0,
-      "days": [
-        2,
-        4
-      ],
-      "start": "2026-12-22",
-      "end": "2026-12-24",
       "aircraft": "",
       "codeshare": [],
       "terminal": "1"
@@ -257503,25 +256481,6 @@
       "depPlus": 0,
       "arrPlus": 0,
       "days": [
-        2,
-        4
-      ],
-      "start": "2026-12-22",
-      "end": "2026-12-24",
-      "aircraft": "",
-      "codeshare": [],
-      "terminal": "1"
-    },
-    {
-      "al": "JX",
-      "no": "JX235",
-      "orig": "TPE",
-      "dest": "HKG",
-      "dep": "16:20",
-      "arr": "18:30",
-      "depPlus": 0,
-      "arrPlus": 0,
-      "days": [
         3,
         6
       ],
@@ -258034,25 +256993,6 @@
       ],
       "start": "2027-03-24",
       "end": "2027-03-27",
-      "aircraft": "",
-      "codeshare": [],
-      "terminal": "1"
-    },
-    {
-      "al": "JX",
-      "no": "JX236",
-      "orig": "HKG",
-      "dest": "TPE",
-      "dep": "19:45",
-      "arr": "21:40",
-      "depPlus": 0,
-      "arrPlus": 0,
-      "days": [
-        2,
-        4
-      ],
-      "start": "2026-12-22",
-      "end": "2026-12-24",
       "aircraft": "",
       "codeshare": [],
       "terminal": "1"
@@ -259292,24 +258232,6 @@
       "days": [
         4
       ],
-      "start": "2026-12-24",
-      "end": "2026-12-24",
-      "aircraft": "",
-      "codeshare": [],
-      "terminal": ""
-    },
-    {
-      "al": "JX",
-      "no": "JX302",
-      "orig": "RMQ",
-      "dest": "OKA",
-      "dep": "15:20",
-      "arr": "17:50",
-      "depPlus": 0,
-      "arrPlus": 0,
-      "days": [
-        4
-      ],
       "start": "2026-12-31",
       "end": "2026-12-31",
       "aircraft": "",
@@ -259686,24 +258608,6 @@
       ],
       "start": "2027-02-22",
       "end": "2027-02-28",
-      "aircraft": "",
-      "codeshare": [],
-      "terminal": ""
-    },
-    {
-      "al": "JX",
-      "no": "JX303",
-      "orig": "OKA",
-      "dest": "RMQ",
-      "dep": "18:50",
-      "arr": "19:40",
-      "depPlus": 0,
-      "arrPlus": 0,
-      "days": [
-        4
-      ],
-      "start": "2026-12-24",
-      "end": "2026-12-24",
       "aircraft": "",
       "codeshare": [],
       "terminal": ""
@@ -264620,26 +263524,6 @@
         2,
         4
       ],
-      "start": "2026-12-21",
-      "end": "2026-12-24",
-      "aircraft": "",
-      "codeshare": [],
-      "terminal": ""
-    },
-    {
-      "al": "JX",
-      "no": "JX331",
-      "orig": "RMQ",
-      "dest": "MFM",
-      "dep": "17:20",
-      "arr": "19:10",
-      "depPlus": 0,
-      "arrPlus": 0,
-      "days": [
-        1,
-        2,
-        4
-      ],
       "start": "2026-12-28",
       "end": "2026-12-31",
       "aircraft": "",
@@ -269124,25 +268008,6 @@
       "orig": "SGN",
       "dest": "TPE",
       "dep": "18:00",
-      "arr": "22:30",
-      "depPlus": 0,
-      "arrPlus": 0,
-      "days": [
-        2,
-        4
-      ],
-      "start": "2026-12-22",
-      "end": "2026-12-24",
-      "aircraft": "",
-      "codeshare": [],
-      "terminal": "2"
-    },
-    {
-      "al": "JX",
-      "no": "JX714",
-      "orig": "SGN",
-      "dest": "TPE",
-      "dep": "18:00",
       "arr": "22:20",
       "depPlus": 0,
       "arrPlus": 0,
@@ -270724,24 +269589,6 @@
       "orig": "HAN",
       "dest": "TPE",
       "dep": "11:40",
-      "arr": "15:15",
-      "depPlus": 0,
-      "arrPlus": 0,
-      "days": [
-        4
-      ],
-      "start": "2026-12-24",
-      "end": "2026-12-24",
-      "aircraft": "",
-      "codeshare": [],
-      "terminal": "2"
-    },
-    {
-      "al": "JX",
-      "no": "JX716",
-      "orig": "HAN",
-      "dest": "TPE",
-      "dep": "11:40",
       "arr": "15:20",
       "depPlus": 0,
       "arrPlus": 0,
@@ -272287,25 +271134,6 @@
         1,
         4
       ],
-      "start": "2026-12-21",
-      "end": "2026-12-24",
-      "aircraft": "",
-      "codeshare": [],
-      "terminal": "2"
-    },
-    {
-      "al": "JX",
-      "no": "JX725",
-      "orig": "TPE",
-      "dest": "KUL",
-      "dep": "11:00",
-      "arr": "15:55",
-      "depPlus": 0,
-      "arrPlus": 0,
-      "days": [
-        1,
-        4
-      ],
       "start": "2026-12-28",
       "end": "2026-12-31",
       "aircraft": "",
@@ -273284,24 +272112,6 @@
       ],
       "start": "2027-03-24",
       "end": "2027-03-27",
-      "aircraft": "",
-      "codeshare": [],
-      "terminal": "2"
-    },
-    {
-      "al": "JX",
-      "no": "JX726",
-      "orig": "KUL",
-      "dest": "TPE",
-      "dep": "17:05",
-      "arr": "21:55",
-      "depPlus": 0,
-      "arrPlus": 0,
-      "days": [
-        4
-      ],
-      "start": "2026-12-24",
-      "end": "2026-12-24",
       "aircraft": "",
       "codeshare": [],
       "terminal": "2"
@@ -278260,24 +277070,6 @@
       "days": [
         4
       ],
-      "start": "2026-12-24",
-      "end": "2026-12-24",
-      "aircraft": "",
-      "codeshare": [],
-      "terminal": "2"
-    },
-    {
-      "al": "JX",
-      "no": "JX765",
-      "orig": "TPE",
-      "dest": "DPS",
-      "dep": "11:00",
-      "arr": "16:15",
-      "depPlus": 0,
-      "arrPlus": 0,
-      "days": [
-        4
-      ],
       "start": "2026-12-31",
       "end": "2026-12-31",
       "aircraft": "",
@@ -278789,24 +277581,6 @@
       ],
       "start": "2027-03-22",
       "end": "2027-03-26",
-      "aircraft": "",
-      "codeshare": [],
-      "terminal": "2"
-    },
-    {
-      "al": "JX",
-      "no": "JX766",
-      "orig": "DPS",
-      "dest": "TPE",
-      "dep": "17:20",
-      "arr": "22:40",
-      "depPlus": 0,
-      "arrPlus": 0,
-      "days": [
-        4
-      ],
-      "start": "2026-12-24",
-      "end": "2026-12-24",
       "aircraft": "",
       "codeshare": [],
       "terminal": "2"
@@ -284473,26 +283247,6 @@
         3,
         4
       ],
-      "start": "2026-12-21",
-      "end": "2026-12-24",
-      "aircraft": "",
-      "codeshare": [],
-      "terminal": "2"
-    },
-    {
-      "al": "JX",
-      "no": "JX791",
-      "orig": "TPE",
-      "dest": "CRK",
-      "dep": "17:10",
-      "arr": "19:15",
-      "depPlus": 0,
-      "arrPlus": 0,
-      "days": [
-        1,
-        3,
-        4
-      ],
       "start": "2026-12-28",
       "end": "2026-12-31",
       "aircraft": "",
@@ -284735,25 +283489,6 @@
       ],
       "start": "2027-03-22",
       "end": "2027-03-25",
-      "aircraft": "",
-      "codeshare": [],
-      "terminal": "2"
-    },
-    {
-      "al": "JX",
-      "no": "JX792",
-      "orig": "CRK",
-      "dest": "TPE",
-      "dep": "20:15",
-      "arr": "22:20",
-      "depPlus": 0,
-      "arrPlus": 0,
-      "days": [
-        3,
-        4
-      ],
-      "start": "2026-12-23",
-      "end": "2026-12-24",
       "aircraft": "",
       "codeshare": [],
       "terminal": "2"
@@ -291457,24 +290192,6 @@
       "depPlus": 0,
       "arrPlus": 0,
       "days": [
-        4
-      ],
-      "start": "2026-12-24",
-      "end": "2026-12-24",
-      "aircraft": "",
-      "codeshare": [],
-      "terminal": "1"
-    },
-    {
-      "al": "JX",
-      "no": "JX838",
-      "orig": "TPE",
-      "dest": "NGO",
-      "dep": "15:30",
-      "arr": "19:05",
-      "depPlus": 0,
-      "arrPlus": 0,
-      "days": [
         3
       ],
       "start": "2026-12-30",
@@ -292066,24 +290783,6 @@
       ],
       "start": "2026-12-21",
       "end": "2026-12-25",
-      "aircraft": "",
-      "codeshare": [],
-      "terminal": "1"
-    },
-    {
-      "al": "JX",
-      "no": "JX839",
-      "orig": "NGO",
-      "dest": "TPE",
-      "dep": "20:15",
-      "arr": "22:50",
-      "depPlus": 0,
-      "arrPlus": 0,
-      "days": [
-        4
-      ],
-      "start": "2026-12-24",
-      "end": "2026-12-24",
       "aircraft": "",
       "codeshare": [],
       "terminal": "1"
@@ -300258,24 +298957,6 @@
       "days": [
         4
       ],
-      "start": "2026-12-24",
-      "end": "2026-12-24",
-      "aircraft": "",
-      "codeshare": [],
-      "terminal": "1"
-    },
-    {
-      "al": "JX",
-      "no": "JX902",
-      "orig": "TPE",
-      "dest": "PUS",
-      "dep": "15:00",
-      "arr": "17:55",
-      "depPlus": 0,
-      "arrPlus": 0,
-      "days": [
-        4
-      ],
       "start": "2026-12-31",
       "end": "2026-12-31",
       "aircraft": "",
@@ -300566,24 +299247,6 @@
       ],
       "start": "2027-03-26",
       "end": "2027-03-26",
-      "aircraft": "",
-      "codeshare": [],
-      "terminal": "1"
-    },
-    {
-      "al": "JX",
-      "no": "JX903",
-      "orig": "PUS",
-      "dest": "TPE",
-      "dep": "18:55",
-      "arr": "20:35",
-      "depPlus": 0,
-      "arrPlus": 0,
-      "days": [
-        4
-      ],
-      "start": "2026-12-24",
-      "end": "2026-12-24",
       "aircraft": "",
       "codeshare": [],
       "terminal": "1"
